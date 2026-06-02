@@ -86,14 +86,17 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: 'apk-analyzer',
         version: '2.1.0',
+        static: {
+          indexExists: fs.existsSync(path.join(root, 'index.html')),
+          rootFiles: safeRootFiles()
+        },
         checkedAt: new Date().toISOString()
       });
     }
 
     if (req.method === 'GET') {
-      const requested = url.pathname === '/' ? '/index.html' : url.pathname;
-      const filePath = path.normalize(path.join(root, requested));
-      if (!filePath.startsWith(root)) return sendText(res, 403, 'Forbidden');
+      const filePath = resolveStaticPath(url.pathname);
+      if (!filePath) return sendText(res, 403, 'Forbidden');
       return serveFile(res, filePath);
     }
 
@@ -1025,6 +1028,33 @@ function serveFile(res, filePath) {
   };
   res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });
   fs.createReadStream(filePath).pipe(res);
+}
+
+function resolveStaticPath(urlPath) {
+  let requested;
+  try {
+    requested = decodeURIComponent(urlPath === '/' ? 'index.html' : urlPath);
+  } catch {
+    return null;
+  }
+
+  requested = requested.replace(/^\/+/, '');
+  if (!requested || requested.includes('\0')) return null;
+
+  const filePath = path.resolve(root, requested);
+  const rootWithSep = root.endsWith(path.sep) ? root : root + path.sep;
+  if (filePath !== root && !filePath.startsWith(rootWithSep)) return null;
+  return filePath;
+}
+
+function safeRootFiles() {
+  try {
+    return fs.readdirSync(root)
+      .filter(name => !name.startsWith('.') && !/^node_modules$/i.test(name))
+      .slice(0, 40);
+  } catch {
+    return [];
+  }
 }
 
 function sendJson(res, status, data) {
