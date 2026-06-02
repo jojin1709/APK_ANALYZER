@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APK Analyzer - Security Tool</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#30363d;
+  --border:#30363d;--border2:#484f58;
+  --text:#e6edf3;--text2:#8b949e;--text3:#6e7681;
+  --green:#3fb950;--red:#f85149;--orange:#d29922;--blue:#58a6ff;--purple:#bc8cff;
+  --cyan:#39d353;
+}
+body{font-family:'Courier New',monospace;background:var(--bg);color:var(--text);min-height:100vh;padding:0}
+.shell{max-width:960px;margin:0 auto;padding:1.5rem 1rem}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.hdr-icon{font-size:28px}
+.hdr-title{font-size:18px;font-weight:700;color:var(--text);letter-spacing:-0.5px}
+.hdr-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.version{margin-left:auto;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--text2)}
+
+/* PROVIDER CONFIG */
+.config-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:1.25rem;margin-bottom:1rem}
+
+/* DROP ZONE */
+.drop-zone{border:1.5px dashed var(--border2);border-radius:8px;padding:2.5rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg2);position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--blue);background:rgba(88,166,255,0.04)}
+.drop-zone-icon{font-size:36px;margin-bottom:12px;display:block}
+.drop-zone-label{font-size:14px;font-weight:600;color:var(--text)}
+.drop-zone-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.file-badge{display:inline-flex;align-items:center;gap:8px;margin-top:1rem;padding:8px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-size:12px}
+.file-badge-name{color:var(--text);font-weight:600}
+.file-badge-size{color:var(--text2)}
+
+/* MODULES */
+.modules-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:1rem 0}
+.mod{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg2);transition:all .15s;user-select:none}
+.mod:hover{border-color:var(--border2)}
+.mod.on{border-color:var(--blue);background:rgba(88,166,255,0.06)}
+.mod-icon{font-size:16px;width:20px;text-align:center}
+.mod-label{font-size:12px;color:var(--text2);font-weight:500}
+.mod.on .mod-label{color:var(--blue)}
+.mod-check{margin-left:auto;font-size:11px;color:var(--text3)}
+.mod.on .mod-check{color:var(--green)}
+
+/* ANALYZE BTN */
+.analyze-btn{width:100%;padding:13px;background:var(--blue);border:none;border-radius:6px;color:#000;font-family:'Courier New',monospace;font-size:14px;font-weight:700;cursor:pointer;margin-top:1rem;transition:opacity .2s;letter-spacing:.5px}
+.analyze-btn:hover{opacity:.88}
+.analyze-btn:disabled{opacity:.35;cursor:not-allowed;background:var(--bg4);color:var(--text2)}
+
+/* PROGRESS */
+.progress-wrap{margin:1rem 0;display:none}
+.progress-track{height:2px;background:var(--bg3);border-radius:1px;overflow:hidden}
+.progress-fill{height:100%;background:var(--blue);width:0%;transition:width .3s}
+.progress-msg{font-size:11px;color:var(--text2);margin-top:6px;text-align:center}
+
+/* RESULTS */
+.results{margin-top:1.5rem;display:none}
+.results-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:1rem;padding:1rem 1.25rem;background:var(--bg2);border:1px solid var(--border);border-radius:8px}
+.app-title{font-size:16px;font-weight:700;color:var(--text)}
+.app-meta{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.7}
+.score-block{text-align:right;flex-shrink:0}
+.score-num{font-size:36px;font-weight:700;font-family:'Courier New',monospace}
+.score-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.summary-box{padding:10px 14px;background:var(--bg3);border-radius:6px;border-left:2px solid var(--blue);font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:1rem}
+
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:1.25rem}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:12px 8px;text-align:center}
+.stat-val{font-size:22px;font-weight:700}
+.stat-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+
+/* TABS */
+.result-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1rem;overflow-x:auto}
+.rtab{padding:9px 16px;font-size:12px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;white-space:nowrap;font-family:'Courier New',monospace;background:transparent;border-top:none;border-left:none;border-right:none;transition:color .15s}
+.rtab:hover{color:var(--text)}
+.rtab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.rtab-content{display:none}
+.rtab-content.active{display:block}
+
+/* FINDING CARDS */
+.finding{padding:12px 14px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg2)}
+.finding.crit{border-left:3px solid var(--red)}
+.finding.high{border-left:3px solid var(--orange)}
+.finding.med{border-left:3px solid var(--blue)}
+.finding.low{border-left:3px solid var(--green)}
+.finding.info{border-left:3px solid var(--text3)}
+.finding-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
+.finding-title{font-size:13px;font-weight:700;color:var(--text)}
+.badges{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.3px}
+.badge-crit{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+.badge-high{background:rgba(210,153,34,.15);color:var(--orange);border:1px solid rgba(210,153,34,.3)}
+.badge-med{background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.3)}
+.badge-low{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.badge-info{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.badge-bb{background:rgba(188,140,255,.15);color:var(--purple);border:1px solid rgba(188,140,255,.3)}
+.finding-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.finding-location{font-size:11px;color:var(--text3);margin-top:4px}
+.finding-code{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px 10px;font-size:11px;font-family:'Courier New',monospace;color:var(--cyan);margin-top:8px;overflow-x:auto;white-space:pre}
+.finding-fix{font-size:11px;color:var(--green);background:rgba(63,185,80,.08);padding:6px 10px;border-radius:4px;margin-top:8px;border-left:2px solid var(--green)}
+
+/* PERMISSIONS */
+.perm-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.perm-item:last-child{border:none}
+.perm-name{flex:1;font-family:'Courier New',monospace;color:var(--text)}
+.perm-reason{font-size:11px;color:var(--text2);flex:2}
+
+/* SECRETS */
+.secret-item{padding:10px 12px;background:rgba(248,81,73,.06);border:1px solid rgba(248,81,73,.2);border-radius:6px;margin-bottom:6px;font-size:11px;font-family:'Courier New',monospace}
+.secret-type{color:var(--red);font-weight:700;margin-bottom:3px}
+.secret-val{color:var(--orange)}
+.secret-loc{color:var(--text3);font-size:10px;margin-top:3px}
+
+/* ENDPOINTS */
+.endpoint-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg3);border-radius:4px;margin-bottom:4px;font-size:11px;font-family:'Courier New',monospace}
+.ep-url{flex:1;color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep-method{color:var(--orange);font-weight:700;width:40px}
+.ep-ssl-ok{color:var(--green)}
+.ep-ssl-bad{color:var(--red)}
+
+/* MANIFEST */
+.manifest-flags{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.mflag{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 10px;background:var(--bg3);border-radius:4px}
+.mflag-label{flex:1;color:var(--text2)}
+.mflag-val-ok{color:var(--green);font-weight:700}
+.mflag-val-bad{color:var(--red);font-weight:700}
+.mflag-val-neu{color:var(--text2);font-weight:700}
+.manifest-raw{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;font-size:11px;font-family:'Courier New',monospace;color:var(--text2);line-height:1.7;overflow-x:auto;max-height:320px;overflow-y:auto;white-space:pre-wrap}
+.component-tag{display:inline-block;padding:2px 8px;background:rgba(210,153,34,.12);border:1px solid rgba(210,153,34,.25);border-radius:4px;font-size:10px;color:var(--orange);margin:2px}
+
+/* DECOMPILE GUIDE */
+.tool-card{padding:12px 14px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg2)}
+.tool-name{font-size:12px;font-weight:700;color:var(--purple);margin-bottom:3px}
+.tool-purpose{font-size:11px;color:var(--text2);margin-bottom:8px}
+.tool-cmd{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px 10px;font-size:11px;font-family:'Courier New',monospace;color:var(--cyan);cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.tool-cmd:hover{border-color:var(--border2)}
+.copy-hint{font-size:9px;color:var(--text3)}
+.steps-list{font-size:12px;color:var(--text2);line-height:2;padding:0 0 0 0}
+.steps-list li{padding:3px 0;border-bottom:1px solid var(--border);list-style:none;font-family:'Courier New',monospace}
+.steps-list li:last-child{border:none}
+.patch-box{margin-top:1rem;padding:10px 12px;background:rgba(63,185,80,.06);border:1px solid rgba(63,185,80,.2);border-radius:6px;font-size:11px;color:var(--green);line-height:1.7}
+
+/* EXPORT */
+.export-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:1rem}
+.exp-btn{padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12px;font-family:'Courier New',monospace;color:var(--text2);display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+.exp-btn:hover{border-color:var(--border2);color:var(--text)}
+
+/* PROVIDER STATUS */
+.provider-status{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:8px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot-green{background:var(--green)}
+.dot-red{background:var(--red)}
+.dot-gray{background:var(--text3)}
+
+/* NO SECRETS */
+.empty-state{text-align:center;padding:2rem;color:var(--text2);font-size:13px}
+.empty-icon{font-size:28px;display:block;margin-bottom:8px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+/* Readable v3 workspace */
+*{letter-spacing:0!important}
+body{
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  font-size:16px;
+  line-height:1.5;
+  background:#0b1016;
+}
+button{font-family:Inter,Segoe UI,Arial,sans-serif}
+.shell{max-width:1280px;padding:28px 28px 56px}
+.hdr{margin-bottom:24px;padding-bottom:18px}
+.hdr-icon{font-size:34px}
+.hdr-title{font-size:24px}
+.hdr-sub{font-size:14px}
+.dev-credit{font-size:13px;color:var(--text2);margin-top:4px}
+.dev-credit a{color:var(--blue);text-decoration:none;font-weight:700}
+.dev-credit a:hover{text-decoration:underline}
+.version{font-size:12px;padding:5px 10px}
+.drop-zone{padding:44px 36px}
+.drop-zone-icon{font-size:46px}
+.drop-zone-label{font-size:20px}
+.drop-zone-sub{font-size:14px}
+.file-badge{font-size:14px;padding:11px 16px}
+.modules-title{font-size:13px;color:var(--text2);margin:20px 0 10px;text-transform:uppercase;font-weight:800}
+.modules-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mod{min-height:56px;padding:14px 16px}
+.mod-icon{font-size:20px}
+.mod-label{font-size:15px}
+.mod-check{font-size:13px}
+.analyze-btn{padding:18px 20px;font-size:16px;margin-top:20px;border-radius:8px}
+.progress-track{height:6px;border-radius:999px}
+.progress-msg{font-size:14px;margin-top:10px}
+.results{margin-top:24px}
+.results-hdr{padding:22px 24px;margin-bottom:16px}
+.app-title{font-size:24px}
+.app-meta{font-size:14px;line-height:1.7}
+.score-num{font-size:52px}
+.score-lbl{font-size:12px}
+.summary-box{font-size:15px;padding:16px 18px;border-left-width:4px}
+.stats-row{gap:12px;margin-bottom:18px}
+.stat{padding:16px 10px}
+.stat-val{font-size:30px}
+.stat-lbl{font-size:12px}
+.result-tabs{gap:4px;padding-bottom:0;flex-wrap:wrap;overflow-x:visible}
+.rtab{font-size:14px;padding:13px 18px}
+.finding{padding:18px 20px;margin-bottom:12px;border-radius:8px}
+.finding-title{font-size:17px}
+.finding-desc{font-size:15px}
+.finding-location{font-size:13px;margin-top:8px}
+.badge{font-size:11px;padding:4px 8px}
+.finding-code,.manifest-raw,.tool-cmd,.steps-list li,.perm-name,.secret-item,.endpoint-item,.report-box,.test-command,.keyword-chip{
+  font-family:"Cascadia Mono","Consolas","Courier New",monospace;
+}
+.finding-code{font-size:13px;padding:12px 14px;line-height:1.55;white-space:pre-wrap}
+.finding-fix{font-size:14px;padding:10px 12px;margin-top:10px}
+.perm-item{font-size:14px;padding:13px 0;align-items:flex-start}
+.perm-reason{font-size:14px}
+.secret-item{font-size:13px;padding:14px 16px;margin-bottom:10px}
+.endpoint-item{font-size:13px;padding:13px 14px;border:1px solid var(--border)}
+.manifest-flags{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mflag{font-size:14px;padding:13px 14px}
+.manifest-raw{font-size:13px;line-height:1.6;max-height:460px}
+.tool-card{padding:16px 18px;margin-bottom:12px}
+.tool-name{font-size:16px}
+.tool-purpose{font-size:14px}
+.tool-cmd{font-size:13px;padding:12px 14px}
+.steps-list{font-size:14px}
+.patch-box{font-size:14px;padding:14px 16px}
+.export-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.exp-btn{font-size:14px;padding:13px 14px}
+.section-title{font-size:13px;color:var(--text2);text-transform:uppercase;font-weight:800;margin:18px 0 10px}
+.meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.meta-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:15px 16px;min-height:84px}
+.meta-label{font-size:12px;color:var(--text2);text-transform:uppercase;font-weight:800;margin-bottom:6px}
+.meta-value{font-size:15px;color:var(--text);word-break:break-word}
+.meta-value.mono{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:13px}
+.quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mini-btn{border:1px solid var(--border);background:var(--bg3);color:var(--text);border-radius:6px;padding:9px 12px;cursor:pointer;font-size:13px}
+.mini-btn:hover{border-color:var(--blue)}
+.confidence-confirmed{background:rgba(63,185,80,.14);color:var(--green);border-color:rgba(63,185,80,.3)}
+.confidence-candidate{background:rgba(210,153,34,.14);color:var(--orange);border-color:rgba(210,153,34,.3)}
+.confidence-manual{background:rgba(88,166,255,.14);color:var(--blue);border-color:rgba(88,166,255,.3)}
+.confidence-info{background:var(--bg3);color:var(--text2);border-color:var(--border)}
+.endpoint-meta{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.reference-list{margin-top:16px}
+.test-grid,.keyword-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.test-card,.keyword-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:15px}
+.test-title,.keyword-title{font-size:15px;font-weight:800;margin-bottom:8px}
+.test-command{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--cyan);margin-top:8px;cursor:pointer;white-space:pre-wrap}
+.keyword-chip{display:inline-block;margin:4px 5px 4px 0;padding:7px 9px;border:1px solid var(--border);border-radius:6px;background:var(--bg3);font-size:13px;color:var(--cyan)}
+.report-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px;line-height:1.6;white-space:pre-wrap;max-height:560px;overflow:auto}
+.copy-action{margin-bottom:12px}
+.hdr-icon{font-size:13px;font-weight:800;color:var(--blue);border:1px solid var(--border2);border-radius:6px;padding:8px 9px;line-height:1;background:var(--bg2)}
+.drop-zone-icon{font-size:18px;font-weight:800;color:var(--blue)}
+.mod-icon{width:48px;font-size:12px;font-weight:800;color:var(--blue);text-align:left}
+.mod-check{font-weight:800}
+.workbench-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.mini-drop{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:16px;cursor:pointer;min-height:94px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.mini-drop:hover,.mini-drop.drag{border-color:var(--blue);background:rgba(88,166,255,0.06)}
+.mini-title{font-size:15px;font-weight:800;color:var(--text)}
+.mini-sub{font-size:13px;color:var(--text2)}
+.mini-badge{display:inline-flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--green)}
+.tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tool-status-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:15px}
+.tool-status-card.ok{border-left:4px solid var(--green)}
+.tool-status-card.missing{border-left:4px solid var(--orange)}
+.status-line{font-size:14px;color:var(--text2);margin-top:6px;word-break:break-word}
+.diff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.diff-card,.history-card,.override-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:15px}
+.diff-list{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:13px;white-space:pre-wrap;color:var(--cyan);margin-top:8px}
+.history-list{display:grid;grid-template-columns:1fr;gap:10px}
+.history-card{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.history-meta{font-size:13px;color:var(--text2)}
+.override-box{margin-top:12px;display:grid;grid-template-columns:180px 1fr;gap:10px;align-items:start}
+.override-select,.note-input,.search-input{width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:6px;padding:10px;font:inherit}
+.note-input{min-height:64px;resize:vertical}
+.workspace-search{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:12px}
+.search-hit{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px}
+.hit-path{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:13px;color:var(--blue);margin-bottom:8px}
+.hit-snippet{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:13px;color:var(--text2);white-space:pre-wrap}
+
+@media(max-width:600px){
+  .modules-grid{grid-template-columns:1fr 1fr}
+  .stats-row{grid-template-columns:repeat(3,1fr)}
+  .export-row{grid-template-columns:1fr}
+  .manifest-flags{grid-template-columns:1fr}
+  .shell{padding:18px 14px 36px}
+  .meta-grid,.test-grid,.keyword-grid{grid-template-columns:1fr}
+  .workbench-grid,.tool-grid,.diff-grid,.override-box,.workspace-search{grid-template-columns:1fr}
+  .results-hdr{display:block}
+  .score-block{text-align:left;margin-top:12px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <span class="hdr-icon">APK</span>
+    <div>
+      <div class="hdr-title">APK Analyzer Pro</div>
+      <div class="hdr-sub">Decompile | Audit | Patch | Bug Bounty | Evidence Scanner</div>
+      <div class="dev-credit">Developed by <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener noreferrer">JOJIN JOHN</a></div>
+    </div>
+    <div class="version">v2.0</div>
+  </div>
+
+  <!-- DROP ZONE -->
+  <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <span class="drop-zone-icon">APK FILE</span>
+    <div class="drop-zone-label">Drop APK file here</div>
+    <div class="drop-zone-sub">or click to browse - .apk files only</div>
+    <div id="fileBadge" style="display:none" class="file-badge">
+      <span>APK</span>
+      <span class="file-badge-name" id="fileName">-</span>
+      <span class="file-badge-size" id="fileSize">-</span>
+      <span style="color:var(--green);font-size:14px">OK</span>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept=".apk" style="display:none">
+
+  <div class="workbench-grid">
+    <div class="mini-drop" id="baselineZone" onclick="document.getElementById('baselineInput').click()">
+      <div class="mini-title">APK Diff Mode</div>
+      <div class="mini-sub">Optional: drop an older APK here to compare permissions, endpoints, secrets, manifest, signing, and score.</div>
+      <div id="baselineBadge" class="mini-badge" style="display:none"></div>
+    </div>
+    <div class="mini-drop" id="decompileZone" onclick="document.getElementById('decompileInput').click()">
+      <div class="mini-title">Decompile Workspace</div>
+      <div class="mini-sub">Optional: import a JADX/apktool folder or text files, then search code from the Workspace tab.</div>
+      <div id="decompileBadge" class="mini-badge" style="display:none"></div>
+    </div>
+  </div>
+  <input type="file" id="baselineInput" accept=".apk" style="display:none">
+  <input type="file" id="decompileInput" multiple webkitdirectory directory style="display:none">
+
+  <!-- MODULES -->
+  <div style="font-size:11px;color:var(--text2);margin:1rem 0 .5rem;text-transform:uppercase;letter-spacing:1px;font-weight:700">Analysis Modules</div>
+  <div class="modules-grid">
+    <div class="mod on" data-m="security" onclick="toggleMod(this)">
+      <span class="mod-icon">SEC</span>
+      <span class="mod-label">Security Audit</span>
+      <span class="mod-check">ON</span>
+    </div>
+    <div class="mod on" data-m="permissions" onclick="toggleMod(this)">
+      <span class="mod-icon">PERM</span>
+      <span class="mod-label">Permissions</span>
+      <span class="mod-check">ON</span>
+    </div>
+    <div class="mod on" data-m="secrets" onclick="toggleMod(this)">
+      <span class="mod-icon">KEY</span>
+      <span class="mod-label">Secrets Scan</span>
+      <span class="mod-check">ON</span>
+    </div>
+    <div class="mod on" data-m="network" onclick="toggleMod(this)">
+      <span class="mod-icon">NET</span>
+      <span class="mod-label">Network Endpoints</span>
+      <span class="mod-check">ON</span>
+    </div>
+    <div class="mod on" data-m="manifest" onclick="toggleMod(this)">
+      <span class="mod-icon">XML</span>
+      <span class="mod-label">Manifest Parser</span>
+      <span class="mod-check">ON</span>
+    </div>
+    <div class="mod on" data-m="decompile" onclick="toggleMod(this)">
+      <span class="mod-icon">CLI</span>
+      <span class="mod-label">Decompile Guide</span>
+      <span class="mod-check">ON</span>
+    </div>
+  </div>
+
+  <button class="analyze-btn" id="analyzeBtn" disabled onclick="runAnalysis()">ANALYZE APK</button>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-msg" id="progressMsg">Initializing...</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results"></div>
+
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let selectedFile = null;
+let baselineFile = null;
+let activeMods = new Set(['security','permissions','secrets','network','manifest','decompile']);
+let analysisResult = null;
+let lastLocalScan = null;
+let baselineLocalScan = null;
+let toolStatus = null;
+let decompileFiles = [];
+let decompileSearchTerm = '';
+const HISTORY_KEY = 'apkAnalyzerPro.history.v3';
+const API_BASE = ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port === '3000') ? '' : 'http://localhost:3000';
+
+function apiUrl(path){
+  return API_BASE + path;
+}
+
+// ─── MODULE TOGGLE ────────────────────────────────────────────────────────────
+function toggleMod(el){
+  const m = el.dataset.m;
+  if(activeMods.has(m)){activeMods.delete(m);el.classList.remove('on');el.querySelector('.mod-check').textContent='OFF';}
+  else{activeMods.add(m);el.classList.add('on');el.querySelector('.mod-check').textContent='ON';}
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => {e.preventDefault(); dz.classList.add('drag');});
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {e.preventDefault(); dz.classList.remove('drag'); const f=e.dataTransfer.files[0]; if(f) handleFile(f);});
+document.getElementById('fileInput').addEventListener('change', e => {if(e.target.files[0]) handleFile(e.target.files[0]);});
+
+const bz = document.getElementById('baselineZone');
+bz.addEventListener('dragover', e => {e.preventDefault(); bz.classList.add('drag');});
+bz.addEventListener('dragleave', () => bz.classList.remove('drag'));
+bz.addEventListener('drop', e => {e.preventDefault(); bz.classList.remove('drag'); const f=e.dataTransfer.files[0]; if(f) handleBaselineFile(f);});
+document.getElementById('baselineInput').addEventListener('change', e => {if(e.target.files[0]) handleBaselineFile(e.target.files[0]);});
+document.getElementById('decompileInput').addEventListener('change', e => handleDecompileFiles(e.target.files));
+
+function handleFile(f){
+  if(!f.name.endsWith('.apk')){alert('Please select an .apk file');return;}
+  selectedFile = f;
+  document.getElementById('fileName').textContent = f.name;
+  document.getElementById('fileSize').textContent = fmtBytes(f.size);
+  document.getElementById('fileBadge').style.display = 'inline-flex';
+  document.querySelector('.drop-zone-label').textContent = 'APK loaded';
+  updateAnalyzeBtn();
+}
+
+function handleBaselineFile(f){
+  if(!f.name.endsWith('.apk')){alert('Please select an .apk file for diff mode');return;}
+  baselineFile = f;
+  const badge = document.getElementById('baselineBadge');
+  badge.textContent = `Baseline: ${f.name} (${fmtBytes(f.size)})`;
+  badge.style.display = 'inline-flex';
+  updateAnalyzeBtn();
+}
+
+async function handleDecompileFiles(fileList){
+  const files = Array.from(fileList || []).filter(isReadableDecompileFile).slice(0, 260);
+  const loaded = [];
+  for(const file of files){
+    try {
+      const text = await readTextFile(file);
+      loaded.push({
+        name:file.name,
+        path:file.webkitRelativePath || file.name,
+        size:file.size,
+        text:text.slice(0, 900000)
+      });
+    } catch {}
+  }
+  decompileFiles = loaded;
+  const badge = document.getElementById('decompileBadge');
+  badge.textContent = loaded.length ? `${loaded.length} code/resource file(s) loaded` : 'No readable code files loaded';
+  badge.style.display = 'inline-flex';
+  if(analysisResult) renderResults(analysisResult, 'workspace');
+}
+
+function isReadableDecompileFile(file){
+  if(!file || file.size > 900000) return false;
+  return /\.(java|kt|kts|xml|smali|json|properties|txt|js|ts|gradle|pro|cfg|conf)$/i.test(file.name);
+}
+
+function readTextFile(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsText(file);
+  });
+}
+
+function fmtBytes(b){
+  if(b<1024)return b+' B';
+  if(b<1048576)return (b/1024).toFixed(1)+' KB';
+  return (b/1048576).toFixed(1)+' MB';
+}
+
+async function scanAPK(file){
+  const basic = {
+    fileName: file.name,
+    size: file.size,
+    isZip: null,
+    warning: 'Local APK scanner was not available. Start the backend with npm start, then keep http://localhost:3000 running.'
+  };
+
+  try {
+    const resp = await fetch(apiUrl('/api/scan-apk'), {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name)
+      },
+      body:file
+    });
+    if(!resp.ok){
+      const err = await resp.text();
+      return {...basic, warning:`Local APK scan failed (${resp.status}): ${err.substring(0,220) || resp.statusText || 'no response body'}`};
+    }
+    return await resp.json();
+  } catch(err){
+    return {...basic, warning:`Local APK scan failed: ${err.message}. Start the backend with npm start and use http://localhost:3000.`};
+  }
+}
+
+function updateAnalyzeBtn(){
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = !selectedFile;
+  btn.textContent = baselineFile ? 'ANALYZE APK + COMPARE' : 'ANALYZE APK';
+}
+
+async function loadToolStatus(){
+  try {
+    const resp = await fetch(apiUrl('/api/tools'));
+    if(!resp.ok) throw new Error(resp.statusText || 'tool check failed');
+    toolStatus = await resp.json();
+  } catch(err){
+    toolStatus = { checkedAt:new Date().toISOString(), error:err.message, tools:[] };
+  }
+  return toolStatus;
+}
+
+// ─── CALL AI ──────────────────────────────────────────────────────────────────
+async function callAI(prompt){
+  const resp = await fetch(apiUrl('/api/analyze'), {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({prompt})
+  });
+  if(!resp.ok){
+    const err = await resp.text();
+    throw new Error(`AI gateway error ${resp.status}: ${err.substring(0,300) || resp.statusText || 'no response body'}. Make sure npm start is running at http://localhost:3000.`);
+  }
+  const data = await resp.json();
+  const text = data.text || '';
+  callAI.lastProvider = data.provider || 'auto';
+  callAI.lastModel = data.model || 'auto';
+  if(!text) throw new Error('Empty response from AI');
+  return text;
+}
+
+// ─── MAIN ANALYSIS ────────────────────────────────────────────────────────────
+const loadMsgs = [
+  'Scanning APK structure...','Parsing AndroidManifest.xml...','Checking permissions...',
+  'Hunting hardcoded secrets...','Analyzing network endpoints...','Running security checks...',
+  'Building decompile roadmap...','Scoring security posture...','Generating report...'
+];
+
+async function runAnalysis(){
+  if(!selectedFile) return;
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  const pw = document.getElementById('progressWrap');
+  const fill = document.getElementById('progressFill');
+  const msg = document.getElementById('progressMsg');
+  pw.style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+
+  let prog = 0, mi = 0;
+  const iv = setInterval(() => {
+    prog = Math.min(prog + Math.random()*7+2, 92);
+    fill.style.width = prog + '%';
+    if(Math.random() > 0.55){msg.textContent = loadMsgs[mi % loadMsgs.length]; mi++;}
+  }, 350);
+
+  try {
+    const fname = selectedFile.name;
+    const fsize = fmtBytes(selectedFile.size);
+    const modules = Array.from(activeMods).join(', ');
+
+    msg.textContent = baselineFile ? 'Running local APK scans and tool checks...' : 'Running local APK scan and tool checks...';
+    const scanJobs = [scanAPK(selectedFile), baselineFile ? scanAPK(baselineFile) : Promise.resolve(null), loadToolStatus()];
+    const [currentScan, baseScan, tools] = await Promise.all(scanJobs);
+    lastLocalScan = currentScan;
+    baselineLocalScan = baseScan;
+
+    msg.textContent = 'Building evidence-backed report...';
+    analysisResult = buildLocalResult(fname, fsize, modules, lastLocalScan, null);
+    analysisResult._fileName = fname;
+    analysisResult.toolStatus = tools;
+    if(baselineLocalScan){
+      const baselineResult = buildLocalResult(baselineFile.name, fmtBytes(baselineFile.size), modules, baselineLocalScan, null);
+      baselineResult._fileName = baselineFile.name;
+      analysisResult.diff = buildApkDiff(baselineResult, analysisResult, baselineLocalScan, lastLocalScan);
+    }
+    saveHistory(analysisResult);
+
+    clearInterval(iv);
+    fill.style.width = '100%';
+    msg.textContent = 'Analysis complete!';
+    setTimeout(() => {
+      pw.style.display = 'none';
+      renderResults(analysisResult);
+      btn.disabled = false;
+    }, 500);
+
+  } catch(err){
+    clearInterval(iv);
+    pw.style.display = 'none';
+    document.getElementById('results').innerHTML = `
+      <div class="config-card" style="border-color:var(--red)">
+        <div style="color:var(--red);font-size:13px;font-weight:700;margin-bottom:8px">Analysis Failed</div>
+        <div style="color:var(--text2);font-size:12px;line-height:1.7">${esc(err.message)}</div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text3)">
+          Tips: run the local server with npm start, keep .env in the project folder, and make sure at least one API key is valid.
+        </div>
+      </div>`;
+    document.getElementById('results').style.display = 'block';
+    btn.disabled = false;
+  }
+}
+
+function buildPrompt(fname, fsize, modules, scan){
+  const appHint = fname.replace('.apk','').replace(/[-_]/g,' ');
+  const scanSummary = JSON.stringify(scan || {}, null, 2).slice(0, 14000);
+  return `Analyze this Android APK: "${fname}" (size: ${fsize}).
+Active analysis modules: ${modules}
+App name hint from filename: "${appHint}"
+Verified local APK scan:
+${scanSummary}
+
+You are analyzing this for a security researcher doing bug bounty. Be technical and conservative.
+Base every field on the verified local APK scan. Do not invent endpoints, permissions, secrets, SDK values, versions, components, or native libraries. If data is missing, return "unknown" or an empty array.
+
+Return ONLY valid JSON (no markdown, no backticks, no extra text) matching this exact schema:
+
+{
+  "appName": "string - infer from filename",
+  "packageName": "com.example.app - infer from filename",
+  "version": "1.x.x",
+  "minSdk": 21,
+  "targetSdk": 34,
+  "securityScore": 0-100,
+  "summary": "2-3 sentence technical security summary",
+  "stats": { "findings": 0, "critical": 0, "high": 0, "medium": 0, "permissions": 0, "endpoints": 0, "secrets": 0 },
+  "findings": [
+    {
+      "title": "string",
+      "severity": "CRITICAL|HIGH|MEDIUM|LOW|INFO",
+      "description": "detailed technical description",
+      "location": "file or class path",
+      "code": "code snippet or null",
+      "fix": "remediation steps",
+      "cve": "CVE-XXXX-XXXXX or null",
+      "bugBountyValue": "HIGH|MEDIUM|LOW|INFORMATIONAL",
+      "owasp": "M1-M10 category"
+    }
+  ],
+  "permissions": [
+    { "name": "PERMISSION_NAME", "risk": "CRITICAL|HIGH|MEDIUM|LOW|NORMAL", "reason": "why risky or needed" }
+  ],
+  "secrets": [
+    { "type": "API Key type", "pattern": "AIza...XXXX (masked)", "location": "res/values/strings.xml", "severity": "CRITICAL|HIGH" }
+  ],
+  "endpoints": [
+    { "url": "https://...", "method": "GET|POST|unknown", "auth": true, "ssl": true, "note": "optional" }
+  ],
+  "manifest": {
+    "debuggable": false,
+    "backupAllowed": true,
+    "networkSecurityConfig": false,
+    "clearTextTraffic": false,
+    "exportedComponents": ["ComponentName"],
+    "raw": "<!-- short representative manifest XML -->"
+  },
+  "decompileGuide": {
+    "tools": [
+      { "name": "toolname", "command": "exact command with ${fname}", "purpose": "what it does" }
+    ],
+    "steps": ["numbered step with exact command"],
+    "patchInstructions": "how to edit + rebuild + sign"
+  }
+}
+
+Rules:
+- Do not force a minimum number of findings. Return zero confirmed vulnerability findings if the evidence does not prove one.
+- Only create findings for evidence visible in the local scan.
+- Permissions alone are review targets, not confirmed vulnerabilities unless paired with unsafe manifest/code evidence.
+- Do not include documentation, schema, license, source repository, or app-store URLs as runtime endpoints.
+- Manifest raw should show key security-relevant attributes from the decoded manifest only.
+- Decompile guide must include: jadx, apktool, zipalign, apksigner, adb install, frida hook
+- securityScore: 0=terrible, 100=perfect. Score must reflect confirmed evidence, not guesses.
+- Mark any issue needing manual proof as INFO or LOW and say "manual verification required".`;
+}
+
+function buildLocalResult(fname, fsize, modules, scan, aiErr){
+  const manifest = scan?.manifest || {};
+  const manifestParsed = manifest.parsed === true;
+  const targetSdkNumber = manifest.targetSdk === null || manifest.targetSdk === undefined ? NaN : Number(manifest.targetSdk);
+  const effectiveBackupAllowed = manifestParsed ? (manifest.backupAllowed === null || manifest.backupAllowed === undefined ? true : manifest.backupAllowed === true) : null;
+  const effectiveCleartextTraffic = manifestParsed
+    ? (manifest.usesCleartextTraffic === null || manifest.usesCleartextTraffic === undefined
+      ? (Number.isFinite(targetSdkNumber) ? targetSdkNumber < 28 : null)
+      : manifest.usesCleartextTraffic === true)
+    : null;
+  const packageName = manifest.packageName || scan?.packageCandidates?.find(p => !p.includes('$')) || packageFromFileName(fname);
+  const appName = appNameFromPackageOrFile(packageName, fname);
+  const permissions = (scan?.permissions || []).map(name => ({
+    name,
+    risk: riskForPermission(name),
+    reason: permissionReason(name)
+  }));
+  const endpoints = (scan?.urls || []).map(url => ({
+    url,
+    method:endpointMethod(url),
+    category:endpointCategory(url),
+    auth:/@|token|auth|login|session|key|sentry|dsn/i.test(url),
+    ssl:url.toLowerCase().startsWith('https://'),
+    note:url.toLowerCase().startsWith('http://') ? 'Runtime HTTP endpoint candidate' : 'Runtime TLS endpoint candidate'
+  }));
+  const secrets = (scan?.secrets || []);
+  const signingInfo = scan?.signingInfo || {
+    certificateFiles:scan?.certificateFiles || [],
+    certBlocks:(scan?.certificateFiles || []).filter(name => /\.(RSA|DSA|EC)$/i.test(name)),
+    signatureFiles:(scan?.certificateFiles || []).filter(name => /\.SF$/i.test(name)),
+    manifestFiles:[],
+    hasJarSignatureFiles:(scan?.certificateFiles || []).length > 0,
+    schemeHint:(scan?.certificateFiles || []).length ? 'META-INF signing files were listed.' : 'No signing metadata found in ZIP listing.'
+  };
+  const networkSecurityConfig = scan?.networkSecurityConfig || {
+    found:false,
+    file:manifest.networkSecurityConfig || null,
+    cleartextPermitted:null,
+    domains:[],
+    raw:null,
+    note:manifest.networkSecurityConfig ? 'Manifest references a network security config, but the file was not decoded.' : null
+  };
+  const signals = scan?.securitySignals || {};
+  const storageSignals = signals.storage || [];
+  const webviewSignals = signals.webview || [];
+  const cryptoSignals = signals.crypto || [];
+  const ipcSignals = signals.ipc || [];
+  const libraries = scan?.libraries || [];
+  const findings = [];
+
+  if(scan?.warning){
+    findings.push(localFinding('Local scanner limited', 'MEDIUM', scan.warning, 'local scanner', null, 'Run npm start and open http://localhost:3000 so the pure Node APK scanner can inspect the file.', 'INFORMATIONAL', 'M10'));
+  }
+  if(scan?.isZip === false){
+    findings.push(localFinding('Invalid APK container', 'CRITICAL', 'The selected file could not be parsed as a valid APK/ZIP container.', fname, null, 'Verify the file is a real APK and not an HTML/download error page.', 'HIGH', 'M10'));
+  }
+  if(secrets.length){
+    const criticalSecret = secrets.find(s => s.severity === 'CRITICAL');
+    findings.push(localFinding(
+      'Hardcoded secret candidate(s)',
+      criticalSecret ? 'CRITICAL' : 'HIGH',
+      `${secrets.length} secret-like value(s) were detected by exact string signatures. Treat API-key candidates as sensitive until key restrictions and backend exposure are verified.`,
+      secrets[0].location || 'APK strings',
+      secrets.map(s => `${s.type}: ${s.pattern}`).slice(0, 8).join('\n'),
+      'Rotate exposed keys if valid, restrict mobile keys by package/signing certificate where supported, and move server-side secrets out of the APK.',
+      criticalSecret ? 'HIGH' : 'MEDIUM',
+      'M9 - Reverse Engineering'
+    ));
+  }
+  const cleartext = endpoints.filter(e => !e.ssl);
+  if(cleartext.length){
+    findings.push(localFinding(
+      'Runtime cleartext HTTP endpoint candidate',
+      'HIGH',
+      `${cleartext.length} runtime HTTP endpoint candidate(s) were found after filtering documentation, license, app-store, and Android namespace URLs.`,
+      cleartext[0].url,
+      cleartext.map(e => e.url).slice(0, 8).join('\n'),
+      'Use HTTPS endpoints only and set usesCleartextTraffic=false or a restrictive network security config.',
+      'MEDIUM',
+      'M3 - Insecure Communication'
+    ));
+  }
+  const dangerous = permissions.filter(p => p.risk !== 'NORMAL');
+  if(dangerous.length){
+    findings.push(localFinding(
+      'Sensitive permission surface',
+      dangerous.some(p => p.risk === 'HIGH') ? 'MEDIUM' : 'LOW',
+      `${dangerous.length} sensitive permission(s) are declared. This is not automatically a vulnerability; it is a review target for least privilege and runtime consent.`,
+      'AndroidManifest.xml',
+      dangerous.map(p => `${p.name} [${p.risk}]`).slice(0, 12).join('\n'),
+      'Confirm each permission maps to a user-facing feature, remove unused permissions, and test runtime permission gating.',
+      'LOW',
+      'M1 - Improper Credential Usage'
+    ));
+  }
+  if(storageSignals.length){
+    const highStorage = storageSignals.some(s => s.severity === 'HIGH');
+    findings.push(localFinding(
+      'Sensitive storage API review',
+      highStorage ? 'HIGH' : 'LOW',
+      `${storageSignals.length} storage-related string/API signal(s) were found. This is a focused review target for tokens, sessions, PII, cache files, and local database encryption.`,
+      storageSignals[0].location || 'APK string table',
+      storageSignals.map(signalLine).slice(0, 14).join('\n'),
+      'Review decompiled storage call sites, avoid external/world-readable storage, and use Android Keystore-backed encryption for sensitive values.',
+      highStorage ? 'MEDIUM' : 'INFORMATIONAL',
+      'M9 - Insecure Data Storage'
+    ));
+  }
+  if(webviewSignals.length){
+    const highWebView = webviewSignals.some(s => s.severity === 'HIGH');
+    findings.push(localFinding(
+      'WebView attack surface review',
+      highWebView ? 'HIGH' : 'MEDIUM',
+      `${webviewSignals.length} WebView-related security signal(s) were found. Manual review should confirm trusted content loading, bridge exposure, file access, and mixed-content behavior.`,
+      webviewSignals[0].location || 'APK string table',
+      webviewSignals.map(signalLine).slice(0, 14).join('\n'),
+      'Restrict WebView content origins, remove unsafe JavaScript bridges, disable broad file access, and validate every deep link/URL before loading.',
+      highWebView ? 'MEDIUM' : 'LOW',
+      'M4 - Insufficient Input/Output Validation'
+    ));
+  }
+  if(cryptoSignals.length){
+    const riskyCrypto = cryptoSignals.some(s => s.severity === 'HIGH' || s.severity === 'MEDIUM');
+    findings.push(localFinding(
+      'Crypto implementation review',
+      riskyCrypto ? 'MEDIUM' : 'INFO',
+      `${cryptoSignals.length} crypto-related string/API signal(s) were found. Weak algorithms or construction APIs need source-level verification in JADX.`,
+      cryptoSignals[0].location || 'APK string table',
+      cryptoSignals.map(signalLine).slice(0, 14).join('\n'),
+      'Prefer modern authenticated encryption, random IVs/nonces, Android Keystore-backed keys, and avoid MD5/SHA1/DES/ECB for sensitive flows.',
+      riskyCrypto ? 'LOW' : 'INFORMATIONAL',
+      'M10 - Insufficient Cryptography'
+    ));
+  }
+  if(ipcSignals.length){
+    findings.push(localFinding(
+      'IPC and deep-link review surface',
+      'INFO',
+      `${ipcSignals.length} intent, provider, or deep-link related signal(s) were found. Use this as a checklist for exported component and auth-bypass testing.`,
+      ipcSignals[0].location || 'APK string table',
+      ipcSignals.map(signalLine).slice(0, 14).join('\n'),
+      'Review intent filters, app links, provider grants, and authorization checks before sensitive screens or actions.',
+      'INFORMATIONAL',
+      'M8 - Security Misconfiguration'
+    ));
+  }
+  if(libraries.length){
+    const reviewLibraries = libraries.filter(lib => lib.risk !== 'Informational');
+    findings.push(localFinding(
+      'Third-party SDK and library inventory',
+      reviewLibraries.length ? 'INFO' : 'INFO',
+      `${libraries.length} third-party SDK/library fingerprint(s) were detected. Use the SBOM tab to review telemetry, payment, networking, storage, and deep-linking dependencies.`,
+      'APK string table / ZIP entries',
+      libraries.map(lib => `${lib.name} [${lib.category}] evidence=${(lib.evidence || []).join(', ')}`).slice(0, 18).join('\n'),
+      'Verify SDK versions, remove unused SDKs, restrict exposed keys, and check vendor advisories for sensitive dependencies.',
+      'INFORMATIONAL',
+      'M2 - Supply Chain'
+    ));
+  }
+  if(scan?.nativeLibs?.length){
+    findings.push(localFinding(
+      'Native library review surface',
+      'INFO',
+      `${scan.nativeLibs.length} native library file(s) were found for ${scan.abis?.join(', ') || 'unknown ABI'}. This is an analysis note, not a confirmed vulnerability.`,
+      scan.nativeLibs[0],
+      scan.nativeLibs.slice(0, 12).join('\n'),
+      'Review JNI exports, memory safety, anti-tamper logic, and third-party native dependencies with native tooling.',
+      'INFORMATIONAL',
+      'M7 - Insufficient Binary Protections'
+    ));
+  }
+  if(scan?.hasManifest === false){
+    findings.push(localFinding('Manifest missing from APK root', 'HIGH', 'AndroidManifest.xml was not found at the expected APK root path.', 'AndroidManifest.xml', null, 'Rebuild or re-export the APK and verify it follows normal Android packaging.', 'LOW', 'M10'));
+  }
+  if(manifest.debuggable === true){
+    findings.push(localFinding(
+      'Debuggable build enabled',
+      'CRITICAL',
+      'android:debuggable is true in the manifest. A production APK with debugging enabled can expose runtime inspection and debugging attack paths.',
+      'AndroidManifest.xml application',
+      'android:debuggable="true"',
+      'Disable debuggable for release builds and verify signing/build variants.',
+      'HIGH',
+      'M7 - Insufficient Binary Protections'
+    ));
+  }
+  if(effectiveBackupAllowed === true){
+    findings.push(localFinding(
+      'ADB/cloud backup allowed',
+      'MEDIUM',
+      'Application backup is allowed by explicit manifest value or Android default. For apps handling sensitive account or financial data, backup paths should be reviewed for data exposure.',
+      'AndroidManifest.xml application',
+      manifest.backupAllowed === true ? 'android:allowBackup="true"' : 'android:allowBackup not set; Android default is true',
+      'Set allowBackup=false or provide strict backup rules that exclude sensitive files.',
+      'LOW',
+      'M8 - Security Misconfiguration'
+    ));
+  }
+  if(effectiveCleartextTraffic === true){
+    findings.push(localFinding(
+      'Manifest allows cleartext traffic',
+      'HIGH',
+      'Cleartext traffic is allowed by explicit manifest value or Android target-SDK default, allowing HTTP traffic unless restricted elsewhere.',
+      'AndroidManifest.xml application',
+      manifest.usesCleartextTraffic === true ? 'android:usesCleartextTraffic="true"' : 'usesCleartextTraffic not set and targetSdkVersion is below 28',
+      'Set usesCleartextTraffic=false and define a restrictive network security config if exceptions are required.',
+      'MEDIUM',
+      'M3 - Insecure Communication'
+    ));
+  }
+  if(networkSecurityConfig.cleartextPermitted === true){
+    findings.push(localFinding(
+      'Network security config permits cleartext',
+      'HIGH',
+      'Decoded network security config contains cleartextTrafficPermitted=true. Confirm whether any domain exception is intentional and reachable.',
+      networkSecurityConfig.file || 'network security config',
+      networkSecurityConfig.domains?.length ? networkSecurityConfig.domains.slice(0, 12).join('\n') : 'cleartextTrafficPermitted=true',
+      'Remove broad cleartext exceptions or limit them to non-sensitive development domains only.',
+      'MEDIUM',
+      'M3 - Insecure Communication'
+    ));
+  }
+  const unprotectedExported = (manifest.exportedComponents || []).filter(c => c.exported && !c.permission);
+  if(unprotectedExported.length){
+    findings.push(localFinding(
+      'Exported component(s) without manifest permission',
+      'HIGH',
+      `${unprotectedExported.length} exported component(s) do not declare a manifest permission in the parsed manifest preview. Manual intent testing is required to confirm exploitability.`,
+      'AndroidManifest.xml',
+      unprotectedExported.map(componentLabel).slice(0, 12).join('\n'),
+      'Set exported=false where possible, or protect externally reachable components with a signature-level permission and input validation.',
+      'MEDIUM',
+      'M8 - Security Misconfiguration'
+    ));
+  }
+  if(!findings.length){
+    findings.push(localFinding(
+      'No string-level issues confirmed',
+      'INFO',
+      'The built-in ZIP/manifest/string scan did not confirm high-confidence issues. Continue with JADX/apktool review for code-level logic, auth, crypto, storage, and WebView paths.',
+      fname,
+      null,
+      'Run the decompile workflow and manually verify sensitive flows.',
+      'INFORMATIONAL',
+      'M10 - Insufficient Cryptography'
+    ));
+  }
+
+  const finalFindings = dedupeFindings(findings);
+  const critical = finalFindings.filter(f => f.severity === 'CRITICAL').length;
+  const high = finalFindings.filter(f => f.severity === 'HIGH').length;
+  const medium = finalFindings.filter(f => f.severity === 'MEDIUM').length;
+  const low = finalFindings.filter(f => f.severity === 'LOW').length;
+  const score = Math.max(10, Math.min(100, 92 - critical*24 - high*14 - medium*7 - low*3 - Math.min(secrets.length, 5)*3 - Math.min(cleartext.length, 5)*4));
+  const exportedComponents = manifest.exportedComponents || [];
+  const metadata = {
+    fileName:fname,
+    fileSize:typeof fsize === 'number' ? fmtBytes(fsize) : (fsize || fmtBytes(scan?.size || 0)),
+    rawSize:scan?.size || fsize || 0,
+    sha256:scan?.sha256 || 'unavailable',
+    entryCount:scan?.entryCount || 0,
+    scannedFiles:scan?.scannedFiles || 0,
+    scannedBytes:fmtBytes(scan?.scannedBytes || 0),
+    dexFiles:scan?.dexFiles || [],
+    nativeLibs:scan?.nativeLibs || [],
+    abis:scan?.abis || [],
+    certificateFiles:signingInfo.certificateFiles || [],
+    interestingFiles:scan?.interestingFiles || [],
+    referenceUrls:scan?.referenceUrls || [],
+    signalCounts:{
+      storage:storageSignals.length,
+      webview:webviewSignals.length,
+      crypto:cryptoSignals.length,
+      ipc:ipcSignals.length,
+      libraries:libraries.length
+    }
+  };
+  const testerGuide = exportedTesterGuide(exportedComponents, packageName);
+  const keywordChecklist = buildKeywordChecklist(packageName, endpoints, secrets);
+  const fridaScripts = buildFridaScripts(packageName, endpoints, libraries);
+
+  return {
+    appName,
+    packageName,
+    version:manifest.versionName || manifest.versionCode || 'unknown',
+    minSdk:manifest.minSdk ?? 'unknown',
+    targetSdk:manifest.targetSdk ?? 'unknown',
+    securityScore:score,
+    summary:buildEvidenceSummary(fname, scan, finalFindings, permissions, endpoints, secrets),
+    stats:{findings:finalFindings.length, critical, high, medium, permissions:permissions.length, endpoints:endpoints.length, secrets:secrets.length},
+    findings:finalFindings,
+    permissions,
+    secrets,
+    endpoints,
+    libraries,
+    securitySignals:signals,
+    referenceUrls:scan?.referenceUrls || [],
+    metadata,
+    signingInfo,
+    networkSecurityConfig,
+    testerGuide,
+    keywordChecklist,
+    fridaScripts,
+    manifest:{
+      debuggable:manifestParsed ? manifest.debuggable === true : null,
+      backupAllowed:effectiveBackupAllowed,
+      networkSecurityConfig:manifestParsed ? !!manifest.networkSecurityConfig : null,
+      networkSecurityConfigFile:networkSecurityConfig.file || manifest.networkSecurityConfig || null,
+      clearTextTraffic:effectiveCleartextTraffic,
+      exportedComponents,
+      raw:manifest.raw || `Local scan: manifest=${scan?.hasManifest ? 'present' : 'missing or unavailable'}, entries=${scan?.entryCount || 'unknown'}, files scanned=${scan?.scannedFiles || 0}`
+    },
+    decompileGuide:decompileGuide(fname, packageName),
+    _provider:'Verified local scanner',
+    _model:manifest.parsed ? 'AXML + ZIP + DEX string scan' : 'ZIP + DEX string scan'
+  };
+}
+
+function localFinding(title, severity, description, location, code, fix, bugBountyValue, owasp, confidence){
+  return {title, severity, description, location, code, fix, cve:null, bugBountyValue, owasp, confidence:confidence || defaultConfidence(title, severity)};
+}
+
+function signalLine(signal){
+  return `${signal.type || 'Signal'} [${signal.severity || 'INFO'}]: ${signal.pattern || ''}${signal.note ? ' - ' + signal.note : ''}`;
+}
+
+function defaultConfidence(title, severity){
+  if(severity === 'INFO') return 'Informational';
+  if(/candidate|secret/i.test(title)) return 'Candidate';
+  if(/permission|exported|native/i.test(title)) return 'Manual verification';
+  return 'Confirmed';
+}
+
+function dedupeFindings(findings){
+  const seen = new Set();
+  return findings.filter(f => {
+    const key = [f.title, f.severity, f.location || '', f.code || ''].join('|').toLowerCase();
+    if(seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function endpointMethod(url){
+  if(/\/(login|auth|token|oauth|session|verify|otp|register|refresh)\b/i.test(url)) return 'POST';
+  if(/\.(json|xml|txt)$/i.test(url)) return 'GET';
+  return 'GET';
+}
+
+function endpointCategory(url){
+  let parsed;
+  try { parsed = new URL(url); } catch { return 'Unknown'; }
+  const host = parsed.hostname.toLowerCase();
+  const path = parsed.pathname.toLowerCase();
+  if(/sentry|dsn/.test(host + path) || /@/.test(url)) return 'Telemetry';
+  if(/firebase|googleapis|gstatic/.test(host)) return 'Cloud SDK';
+  if(/login|auth|oauth|token|session|otp|verify/.test(path)) return 'Auth';
+  if(/api|gateway|service|backend/.test(host + path)) return 'API';
+  if(/^http:/.test(parsed.protocol)) return 'Cleartext';
+  return 'Runtime';
+}
+
+function exportedTesterGuide(components, packageName){
+  const pkg = packageName || 'package.name';
+  const items = (components || []).slice(0, 24).map(component => {
+    const type = component.type || 'component';
+    const full = fullComponentName(component.name || 'unknown', pkg);
+    const target = `${pkg}/${full}`;
+    let command = `adb shell dumpsys package ${pkg}`;
+    if(type === 'activity' || type === 'activity-alias') command = `adb shell am start -n ${target}`;
+    if(type === 'service') command = `adb shell am startservice -n ${target}`;
+    if(type === 'receiver') command = `adb shell am broadcast -n ${target}`;
+    if(type === 'provider') command = `adb shell content query --uri content://${component.authority || full}`;
+    return {
+      title:`${type}: ${component.name || 'unknown'}`,
+      risk:component.permission ? 'Permission protected' : 'No manifest permission',
+      command,
+      note:component.permission
+        ? `Requires ${component.permission}; verify the protection level.`
+        : 'Manual intent/provider testing needed to confirm exploitability.'
+    };
+  });
+  return {
+    packageName:pkg,
+    overview:[
+      `adb shell dumpsys package ${pkg}`,
+      `adb shell cmd package resolve-activity --brief ${pkg}`,
+      `adb shell pm path ${pkg}`
+    ],
+    items
+  };
+}
+
+function fullComponentName(name, pkg){
+  if(!name) return 'unknown';
+  if(name.startsWith('.')) return pkg + name;
+  if(name.includes('.')) return name;
+  return pkg + '.' + name;
+}
+
+function buildKeywordChecklist(packageName, endpoints, secrets){
+  const hosts = (endpoints || []).map(e => {
+    try { return new URL(e.url).hostname; } catch { return null; }
+  }).filter(Boolean).slice(0, 10);
+  return [
+    {title:'Secrets and keys', terms:['AIza','api_key','access_token','auth_token','client_secret','private_key','Bearer', ...(secrets || []).map(s => s.pattern).slice(0, 4)]},
+    {title:'Authentication and sessions', terms:['Authorization','JWT','refreshToken','sessionId','otp','login','logout','isRooted','isEmulator']},
+    {title:'Storage review', terms:['SharedPreferences','MODE_PRIVATE','SQLiteDatabase','SQLCipher','getExternalStorage','cacheDir','EncryptedSharedPreferences']},
+    {title:'Network and TLS', terms:['HostnameVerifier','TrustManager','SSLSocketFactory','certificatePinner','NetworkSecurityConfig','WebView', ...hosts]},
+    {title:'Crypto review', terms:['AES/ECB','DES','MD5','SHA1','Random(','SecureRandom','Base64.decode','Cipher.getInstance']},
+    {title:'IPC and deep links', terms:[packageName || 'package.name','intent-filter','android:scheme','android:host','exported','ContentProvider']}
+  ];
+}
+
+function buildApkDiff(baseResult, currentResult, baseScan, currentScan){
+  const baseComponents = baseResult.manifest?.exportedComponents || [];
+  const currentComponents = currentResult.manifest?.exportedComponents || [];
+  const addedPermissions = diffArray(currentResult.permissions?.map(p => p.name), baseResult.permissions?.map(p => p.name));
+  const removedPermissions = diffArray(baseResult.permissions?.map(p => p.name), currentResult.permissions?.map(p => p.name));
+  const addedEndpoints = diffArray(currentResult.endpoints?.map(e => e.url), baseResult.endpoints?.map(e => e.url));
+  const removedEndpoints = diffArray(baseResult.endpoints?.map(e => e.url), currentResult.endpoints?.map(e => e.url));
+  const addedSecrets = diffArray(currentResult.secrets?.map(secretKey), baseResult.secrets?.map(secretKey));
+  const removedSecrets = diffArray(baseResult.secrets?.map(secretKey), currentResult.secrets?.map(secretKey));
+  const addedComponents = diffArray(currentComponents.map(componentLabel), baseComponents.map(componentLabel));
+  const removedComponents = diffArray(baseComponents.map(componentLabel), currentComponents.map(componentLabel));
+  const changed = [
+    currentResult.version !== baseResult.version ? `Version changed: ${baseResult.version} -> ${currentResult.version}` : null,
+    `${baseResult.minSdk}-${baseResult.targetSdk}` !== `${currentResult.minSdk}-${currentResult.targetSdk}` ? `SDK changed: ${baseResult.minSdk}-${baseResult.targetSdk} -> ${currentResult.minSdk}-${currentResult.targetSdk}` : null,
+    currentResult.securityScore !== baseResult.securityScore ? `Score changed: ${baseResult.securityScore} -> ${currentResult.securityScore}` : null,
+    baseScan?.sha256 && currentScan?.sha256 && baseScan.sha256 !== currentScan.sha256 ? 'APK SHA-256 changed' : null,
+    (baseScan?.signingInfo?.hasJarSignatureFiles !== currentScan?.signingInfo?.hasJarSignatureFiles) ? `Signing metadata changed: ${baseScan?.signingInfo?.hasJarSignatureFiles ? 'present' : 'missing'} -> ${currentScan?.signingInfo?.hasJarSignatureFiles ? 'present' : 'missing'}` : null
+  ].filter(Boolean);
+  const changeCount = addedPermissions.length + removedPermissions.length + addedEndpoints.length + removedEndpoints.length + addedSecrets.length + removedSecrets.length + addedComponents.length + removedComponents.length + changed.length;
+  return {
+    baselineFile:baseResult._fileName || baseResult.metadata?.fileName,
+    currentFile:currentResult._fileName || currentResult.metadata?.fileName,
+    summary:changeCount ? `${changeCount} difference(s) found between baseline and current APK.` : 'No major static differences were found between the two APK scans.',
+    changed,
+    addedPermissions,
+    removedPermissions,
+    addedEndpoints,
+    removedEndpoints,
+    addedSecrets,
+    removedSecrets,
+    addedComponents,
+    removedComponents,
+    baselineScore:baseResult.securityScore,
+    currentScore:currentResult.securityScore
+  };
+}
+
+function diffArray(left, right){
+  const r = new Set((right || []).filter(Boolean));
+  return (left || []).filter(Boolean).filter(value => !r.has(value));
+}
+
+function secretKey(secret){
+  return `${secret.type || 'Secret'}: ${secret.pattern || ''}`;
+}
+
+function buildEvidenceSummary(fname, scan, findings, permissions, endpoints, secrets){
+  const confirmed = findings.filter(f => f.severity !== 'INFO').length;
+  const bits = [
+    `${scan?.entryCount || 0} ZIP entries`,
+    `${scan?.dexFiles?.length || 0} DEX file(s)`,
+    `${permissions.length} manifest/string permission(s)`,
+    `${endpoints.length} runtime endpoint candidate(s)`,
+    `${secrets.length} secret candidate(s)`
+  ];
+  const manifestNote = scan?.manifest?.parsed
+    ? `Manifest metadata was decoded for package ${scan.manifest.packageName || 'unknown package'}.`
+    : 'Manifest metadata could not be fully decoded by the built-in parser.';
+  return `Evidence-backed static scan completed for ${fname}: ${bits.join(', ')}. ${confirmed ? `${confirmed} review-worthy issue(s) were confirmed from local APK evidence.` : 'No high-confidence vulnerability was confirmed by the built-in static checks.'} ${manifestNote} Code-level issues still require JADX/apktool manual review.`;
+}
+
+function packageFromFileName(fname){
+  const clean = fname.replace(/\.apk$/i,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'');
+  return clean.includes('.') ? clean : `com.${clean || 'unknown'}`;
+}
+
+function appNameFromPackageOrFile(packageName, fname){
+  const last = (packageName || '').split('.').filter(Boolean).pop();
+  const base = last || fname.replace(/\.apk$/i,'').split(/[._-]+/).filter(Boolean).pop() || 'Android APK';
+  return base.replace(/[-_]+/g,' ').replace(/\b\w/g, ch => ch.toUpperCase());
+}
+
+function componentLabel(component){
+  if(typeof component === 'string') return component;
+  const permission = component.permission ? ` permission=${component.permission}` : ' no-permission';
+  return `${component.type || 'component'} ${component.name || 'unknown'} exported=${component.exported}${permission}`;
+}
+
+function isDangerousPermissionName(name){
+  return /(READ|WRITE|ACCESS_FINE|ACCESS_COARSE|CAMERA|RECORD_AUDIO|SMS|CONTACTS|CALENDAR|CALL|LOCATION|PHONE|BLUETOOTH|NOTIFICATION)/.test(name);
+}
+
+function riskForPermission(name){
+  if(/DUMP|PACKAGE_USAGE_STATS|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE/.test(name)) return 'HIGH';
+  if(/SMS|CONTACTS|RECORD_AUDIO|CAMERA|CALL|PHONE|ACCESS_FINE_LOCATION|READ_MEDIA|READ_EXTERNAL|WRITE_EXTERNAL/.test(name)) return 'HIGH';
+  if(isDangerousPermissionName(name)) return 'MEDIUM';
+  if(/BIND_|AD_SERVICES|FLASHLIGHT|FOREGROUND_SERVICE/.test(name)) return 'LOW';
+  return 'NORMAL';
+}
+
+function permissionReason(name){
+  if(/ACCESS_FINE_LOCATION/.test(name)) return 'Precise location permission declared; verify feature need, runtime consent, and background collection behavior.';
+  if(/ACCESS_COARSE_LOCATION/.test(name)) return 'Approximate location permission declared; verify feature need and runtime consent.';
+  if(/CAMERA/.test(name)) return 'Camera permission declared; verify it is only used for a user-visible capture/scan flow.';
+  if(/RECORD_AUDIO/.test(name)) return 'Microphone permission declared; verify consent, recording scope, and data handling.';
+  if(/SMS/.test(name)) return 'SMS permission declared; high-risk for OTP/data access and often sensitive in bug bounty review.';
+  if(/CONTACTS/.test(name)) return 'Contacts permission declared; verify minimization and consent.';
+  if(/DUMP|PACKAGE_USAGE_STATS/.test(name)) return 'Privileged/signature-style permission requested; usually not granted to third-party apps but should be reviewed.';
+  if(/BIND_/.test(name)) return 'Signature/bind permission string appears in manifest or bytecode; usually framework-controlled, not a direct app grant.';
+  if(/AD_SERVICES/.test(name)) return 'Advertising services permission; privacy-relevant but normally not a security vulnerability by itself.';
+  if(/NETWORK_STATE|WIFI_STATE|INTERNET/.test(name)) return 'Common network state permission; normal for networked apps.';
+  if(/FOREGROUND_SERVICE|FLASHLIGHT/.test(name)) return 'Normal capability permission; review only if abused by app behavior.';
+  return 'Declared permission; no standalone vulnerability without misuse evidence.';
+}
+
+function decompileGuide(fname, packageName){
+  const pkg = packageName || 'package.name';
+  return {
+    tools:[
+      {name:'JADX', command:`jadx -d src "${fname}"`, purpose:'Generate readable Java/Kotlin-like source for manual review'},
+      {name:'apktool', command:`apktool d "${fname}" -o decoded`, purpose:'Decode resources and AndroidManifest.xml'},
+      {name:'zipalign', command:'zipalign -v 4 patched.apk aligned.apk', purpose:'Align rebuilt APK before signing'},
+      {name:'apksigner', command:'apksigner sign --ks debug.ks --out signed.apk aligned.apk', purpose:'Sign rebuilt APK'},
+      {name:'Frida', command:`frida -U -f ${pkg} -l hook.js --no-pause`, purpose:'Runtime hook testing'}
+    ],
+    steps:[
+      `jadx -d src "${fname}"`,
+      `apktool d "${fname}" -o decoded`,
+      'Review decoded/AndroidManifest.xml and src/ for findings from this report',
+      'apktool b decoded -o patched.apk',
+      'zipalign -v 4 patched.apk aligned.apk',
+      'apksigner sign --ks debug.ks --out signed.apk aligned.apk',
+      'adb install -r signed.apk',
+      `frida -U -f ${pkg} -l hook.js --no-pause`
+    ],
+    patchInstructions:'Patch decoded resources or decompiled logic, rebuild with apktool, align, sign, install, then retest with adb and Frida.'
+  };
+}
+
+function buildFridaScripts(packageName, endpoints, libraries){
+  const pkg = packageName || 'package.name';
+  const hasOkHttp = (libraries || []).some(lib => /OkHttp/i.test(lib.name));
+  const endpointHosts = (endpoints || []).map(e => {
+    try { return new URL(e.url).hostname; } catch { return null; }
+  }).filter(Boolean).slice(0, 12);
+  return [
+    {
+      title:'SSL Pinning / TLS Observer',
+      purpose:'Logs common trust-manager and certificate-pinner calls for manual TLS/pinning verification.',
+      command:`frida -U -f ${pkg} -l ssl-observer.js --no-pause`,
+      code:`Java.perform(function () {
+  console.log('[*] SSL/TLS observer loaded');
+  try {
+    var X509TrustManager = Java.use('javax.net.ssl.X509TrustManager');
+    console.log('[*] X509TrustManager interface available: ' + X509TrustManager);
+  } catch (e) {
+    console.log('[!] TrustManager lookup failed: ' + e);
+  }
+
+  try {
+    var HttpsURLConnection = Java.use('javax.net.ssl.HttpsURLConnection');
+    HttpsURLConnection.setDefaultHostnameVerifier.implementation = function (verifier) {
+      console.log('[*] setDefaultHostnameVerifier called');
+      return this.setDefaultHostnameVerifier(verifier);
+    };
+  } catch (e) {}
+
+  try {
+    var CertificatePinner = Java.use('okhttp3.CertificatePinner');
+    CertificatePinner.check.overload('java.lang.String', 'java.util.List').implementation = function (host, certs) {
+      console.log('[*] OkHttp CertificatePinner.check host=' + host);
+      return this.check(host, certs);
+    };
+  } catch (e) {
+    console.log('[i] OkHttp CertificatePinner hook not active${hasOkHttp ? '' : ' (OkHttp not detected in SBOM)'}');
+  }
+});`
+    },
+    {
+      title:'Root / Emulator Check Monitor',
+      purpose:'Logs common file/process/system-property checks used by root and emulator detection code.',
+      command:`frida -U -f ${pkg} -l root-monitor.js --no-pause`,
+      code:`Java.perform(function () {
+  console.log('[*] Root/emulator monitor loaded');
+  var File = Java.use('java.io.File');
+  File.exists.implementation = function () {
+    var path = this.getAbsolutePath();
+    if (path && /su|magisk|xposed|busybox|frida/i.test(path)) {
+      console.log('[*] File.exists check: ' + path);
+    }
+    return this.exists();
+  };
+
+  var Runtime = Java.use('java.lang.Runtime');
+  Runtime.exec.overload('java.lang.String').implementation = function (cmd) {
+    if (/su|getprop|mount|id|which/i.test(cmd)) console.log('[*] Runtime.exec: ' + cmd);
+    return this.exec(cmd);
+  };
+});`
+    },
+    {
+      title:'WebView Bridge and URL Monitor',
+      purpose:'Logs WebView JavaScript bridge exposure and URL loading for WebView security review.',
+      command:`frida -U -f ${pkg} -l webview-monitor.js --no-pause`,
+      code:`Java.perform(function () {
+  console.log('[*] WebView monitor loaded');
+  var WebView = Java.use('android.webkit.WebView');
+  WebView.addJavascriptInterface.implementation = function (obj, name) {
+    console.log('[*] addJavascriptInterface name=' + name + ' object=' + obj);
+    return this.addJavascriptInterface(obj, name);
+  };
+  WebView.loadUrl.overload('java.lang.String').implementation = function (url) {
+    console.log('[*] WebView.loadUrl: ' + url);
+    return this.loadUrl(url);
+  };
+});`
+    },
+    {
+      title:'Endpoint / Network Logger',
+      purpose:'Logs common URL and OkHttp request construction. Pair this with proxy testing.',
+      command:`frida -U -f ${pkg} -l network-logger.js --no-pause`,
+      code:`Java.perform(function () {
+  console.log('[*] Network logger loaded');
+  console.log('[*] Endpoint hosts from static scan: ${endpointHosts.join(', ') || 'none'}');
+  try {
+    var URL = Java.use('java.net.URL');
+    URL.$init.overload('java.lang.String').implementation = function (url) {
+      console.log('[*] java.net.URL: ' + url);
+      return this.$init(url);
+    };
+  } catch (e) {}
+  try {
+    var RequestBuilder = Java.use('okhttp3.Request$Builder');
+    RequestBuilder.url.overload('java.lang.String').implementation = function (url) {
+      console.log('[*] OkHttp request URL: ' + url);
+      return this.url(url);
+    };
+  } catch (e) {}
+});`
+    }
+  ];
+}
+
+// ─── RENDER RESULTS ───────────────────────────────────────────────────────────
+function renderResults(d, activeTab='findings'){
+  const score = d.securityScore || 0;
+  const scoreColor = score >= 80 ? '#3fb950' : score >= 50 ? '#d29922' : '#f85149';
+  const tabsToShow = ['findings','apkinfo','sbom','tools','frida'];
+  if(d.diff) tabsToShow.push('diff');
+  if(activeMods.has('permissions')) tabsToShow.push('permissions');
+  if(activeMods.has('secrets')) tabsToShow.push('secrets');
+  if(activeMods.has('network')) tabsToShow.push('endpoints');
+  if(activeMods.has('manifest')) tabsToShow.push('manifest');
+  tabsToShow.push('testing');
+  if(activeMods.has('decompile')) tabsToShow.push('decompile');
+  tabsToShow.push('workspace','history','report');
+  if(!tabsToShow.includes(activeTab)) activeTab = 'findings';
+
+  const tabLabels = {
+    findings:'Findings',
+    apkinfo:'APK Info',
+    sbom:'SBOM',
+    tools:'Tools',
+    frida:'Frida',
+    diff:'APK Diff',
+    permissions:'Permissions',
+    secrets:'Secrets',
+    endpoints:'Endpoints',
+    manifest:'Manifest',
+    testing:'Testing',
+    decompile:'Decompile',
+    workspace:'Workspace',
+    history:'History',
+    report:'Bug Bounty'
+  };
+  const mdReport = buildBugBountyMarkdown(d);
+
+  let html = `
+  <div class="results-hdr">
+    <div>
+      <div class="app-title">${esc(d.appName || d._fileName)}</div>
+      <div class="app-meta">
+        ${esc(d.packageName||'com.unknown')} - SDK ${d.minSdk||'?'}-${d.targetSdk||'?'} - v${esc(d.version||'?')}<br>
+        Scanner: <span style="color:var(--blue)">${esc(d._model||d._provider||'Verified local scanner')}</span>
+      </div>
+    </div>
+    <div class="score-block">
+      <div class="score-num" style="color:${scoreColor}">${score}</div>
+      <div class="score-lbl">/ 100 score</div>
+    </div>
+  </div>
+
+  <div class="summary-box">${esc(d.summary||'')}</div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-val" style="color:var(--text)">${d.stats?.findings||0}</div><div class="stat-lbl">Findings</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--red)">${d.stats?.critical||0}</div><div class="stat-lbl">Critical</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--orange)">${d.stats?.high||0}</div><div class="stat-lbl">High</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--blue)">${d.stats?.endpoints||0}</div><div class="stat-lbl">Endpoints</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--red)">${d.stats?.secrets||0}</div><div class="stat-lbl">Secrets</div></div>
+  </div>
+
+  <div class="result-tabs">
+    ${tabsToShow.map(t => `<button class="rtab ${tabActive(t, activeTab)}" onclick="switchTab('${t}',this)">${tabLabels[t]}</button>`).join('')}
+  </div>`;
+
+  html += `<div id="rtab-findings" class="rtab-content ${tabActive('findings', activeTab)}">`;
+  if(d.findings?.length){
+    d.findings.forEach((f, i) => {
+      const sev = effectiveSeverity(d, i, f);
+      const cls = {CRITICAL:'crit',HIGH:'high',MEDIUM:'med',LOW:'low',INFO:'info'}[sev]||'info';
+      const badgeCls = {CRITICAL:'badge-crit',HIGH:'badge-high',MEDIUM:'badge-med',LOW:'badge-low',INFO:'badge-info'}[sev]||'badge-info';
+      const bbCls = {HIGH:'badge-crit',MEDIUM:'badge-med',LOW:'badge-low',INFORMATIONAL:'badge-info'}[f.bugBountyValue]||'badge-info';
+      const conf = f.confidence || defaultConfidence(f.title, sev);
+      const note = findingNote(d, i);
+      html += `<div class="finding ${cls}">
+        <div class="finding-top">
+          <div class="finding-title">${esc(f.title)}</div>
+          <div class="badges">
+            <span class="badge ${badgeCls}">${sev}</span>
+            <span class="badge ${confidenceClass(conf)}">${esc(conf)}</span>
+            ${f.bugBountyValue?`<span class="badge ${bbCls}">Bounty ${esc(f.bugBountyValue)}</span>`:''}
+            ${f.owasp?`<span class="badge badge-info">${esc(f.owasp)}</span>`:''}
+          </div>
+        </div>
+        <div class="finding-desc">${esc(f.description)}</div>
+        ${f.location?`<div class="finding-location">Location: ${esc(f.location)}</div>`:''}
+        ${f.code?`<div class="finding-code">${esc(f.code)}</div>`:''}
+        ${f.fix?`<div class="finding-fix">Fix: ${esc(f.fix)}</div>`:''}
+        ${f.cve?`<div style="font-size:13px;color:var(--text3);margin-top:8px">${esc(f.cve)}</div>`:''}
+        <div class="override-box">
+          <select class="override-select" onchange="setFindingSeverity(${i}, this.value)">
+            ${['CRITICAL','HIGH','MEDIUM','LOW','INFO'].map(level => `<option value="${level}" ${level===sev?'selected':''}>${level}</option>`).join('')}
+          </select>
+          <textarea class="note-input" placeholder="Researcher note / false-positive reason / exploit proof" onchange="setFindingNote(${i}, this.value)">${esc(note)}</textarea>
+        </div>
+      </div>`;
+    });
+  } else {
+    html += `<div class="empty-state"><span class="empty-icon">OK</span>No findings generated</div>`;
+  }
+  html += `</div>`;
+
+  html += `<div id="rtab-apkinfo" class="rtab-content ${tabActive('apkinfo', activeTab)}">
+    <div class="section-title">APK Metadata</div>
+    <div class="meta-grid">
+      ${metaCard('File', d.metadata?.fileName || d._fileName || 'unknown')}
+      ${metaCard('Size', d.metadata?.fileSize || 'unknown')}
+      ${metaCard('SHA-256', shortHash(d.metadata?.sha256), true)}
+      ${metaCard('ZIP Entries', d.metadata?.entryCount ?? 0)}
+      ${metaCard('DEX Files', d.metadata?.dexFiles?.length || 0)}
+      ${metaCard('Native ABIs', d.metadata?.abis?.join(', ') || 'none')}
+      ${metaCard('Scanned Files', d.metadata?.scannedFiles ?? 0)}
+      ${metaCard('Scanned Bytes', d.metadata?.scannedBytes || '0 B')}
+      ${metaCard('Package', d.packageName || 'unknown', true)}
+    </div>
+    <div class="section-title">Signing Info</div>
+    <div class="summary-box">${esc(d.signingInfo?.schemeHint || 'Signing metadata unavailable. Verify with apksigner for final signing scheme details.')}</div>
+    ${listBlock('Certificate Files', d.signingInfo?.certificateFiles || [])}
+    ${listBlock('Interesting Files', d.metadata?.interestingFiles || [])}
+  </div>`;
+
+  html += `<div id="rtab-sbom" class="rtab-content ${tabActive('sbom', activeTab)}">
+    ${sbomHtml(d.libraries || [])}
+  </div>`;
+
+  html += `<div id="rtab-tools" class="rtab-content ${tabActive('tools', activeTab)}">
+    ${toolStatusHtml(d.toolStatus || toolStatus)}
+  </div>`;
+
+  html += `<div id="rtab-frida" class="rtab-content ${tabActive('frida', activeTab)}">
+    ${fridaHtml(d.fridaScripts || [])}
+  </div>`;
+
+  if(d.diff){
+    html += `<div id="rtab-diff" class="rtab-content ${tabActive('diff', activeTab)}">
+      ${diffHtml(d.diff)}
+    </div>`;
+  }
+
+  html += `<div id="rtab-permissions" class="rtab-content ${tabActive('permissions', activeTab)}">`;
+  if(d.permissions?.length){
+    d.permissions.forEach(p => {
+      const rc = {CRITICAL:'var(--red)',HIGH:'var(--orange)',MEDIUM:'var(--blue)',LOW:'var(--green)',NORMAL:'var(--text3)'}[p.risk]||'var(--text3)';
+      html += `<div class="perm-item">
+        <span style="color:${rc};font-size:18px;line-height:1">*</span>
+        <span class="perm-name">${esc(p.name)}</span>
+        <span class="perm-reason">${esc(p.reason||'')}</span>
+        <span class="badge badge-info" style="flex-shrink:0">${esc(p.risk)}</span>
+      </div>`;
+    });
+  } else { html += `<div class="empty-state"><span class="empty-icon">OK</span>No permissions listed</div>`; }
+  html += `</div>`;
+
+  html += `<div id="rtab-secrets" class="rtab-content ${tabActive('secrets', activeTab)}">`;
+  if(d.secrets?.length){
+    d.secrets.forEach(s => {
+      html += `<div class="secret-item">
+        <div class="secret-type">${esc(s.type)} - ${esc(s.severity)}</div>
+        <div class="secret-val">${esc(s.pattern)}</div>
+        <div class="secret-loc">Location: ${esc(s.location)}</div>
+      </div>`;
+    });
+  } else { html += `<div class="empty-state"><span class="empty-icon">OK</span>No secrets detected by exact signatures</div>`; }
+  html += `</div>`;
+
+  html += `<div id="rtab-endpoints" class="rtab-content ${tabActive('endpoints', activeTab)}">`;
+  if(d.endpoints?.length){
+    d.endpoints.forEach(e => {
+      html += `<div class="endpoint-item">
+        <span class="ep-method">${esc(e.method||'?')}</span>
+        <span class="ep-url">${esc(e.url)}</span>
+        <span class="endpoint-meta">
+          <span class="badge badge-info">${esc(e.category || 'Runtime')}</span>
+          <span class="${e.ssl?'ep-ssl-ok':'ep-ssl-bad'}">${e.ssl?'TLS':'HTTP'}</span>
+          <span class="${e.auth?'ep-ssl-ok':'ep-ssl-bad'}">${e.auth?'Auth hint':'Open'}</span>
+        </span>
+      </div>`;
+    });
+  } else { html += `<div class="empty-state"><span class="empty-icon">OK</span>No runtime endpoints found</div>`; }
+  if(d.referenceUrls?.length){
+    html += `<div class="reference-list">${listBlock('Reference URLs Filtered Out', d.referenceUrls)}</div>`;
+  }
+  html += `</div>`;
+
+  html += `<div id="rtab-manifest" class="rtab-content ${tabActive('manifest', activeTab)}">`;
+  if(d.manifest){
+    const m = d.manifest;
+    html += `<div class="manifest-flags">
+      ${mflag('Debuggable', m.debuggable, false)}
+      ${mflag('Backup Allowed', m.backupAllowed, false)}
+      ${mflag('Network Config', m.networkSecurityConfig, true)}
+      ${mflag('Cleartext Traffic', m.clearTextTraffic, false)}
+    </div>`;
+    html += `<div class="section-title">Network Security Config</div>`;
+    if(d.networkSecurityConfig?.found){
+      html += `<div class="summary-box">${esc(d.networkSecurityConfig.note || 'Network security config decoded.')}</div>
+      <div class="meta-grid">
+        ${metaCard('Config File', d.networkSecurityConfig.file || 'unknown', true)}
+        ${metaCard('Cleartext Allowed', d.networkSecurityConfig.cleartextPermitted === null ? 'not explicit' : (d.networkSecurityConfig.cleartextPermitted ? 'yes' : 'no'))}
+        ${metaCard('Domains', d.networkSecurityConfig.domains?.length || 0)}
+      </div>
+      ${listBlock('Network Config Domains', d.networkSecurityConfig.domains || [])}
+      ${d.networkSecurityConfig.raw ? `<div class="manifest-raw">${esc(d.networkSecurityConfig.raw)}</div>` : ''}`;
+    } else {
+      html += `<div class="summary-box">${esc(d.networkSecurityConfig?.note || 'No network security config XML was decoded from the APK.')}</div>`;
+    }
+    if(m.exportedComponents?.length){
+      html += `<div class="section-title">Exported Components</div>`;
+      html += `<div style="margin-bottom:1rem">${m.exportedComponents.map(c=>`<span class="component-tag">${esc(componentLabel(c))}</span>`).join('')}</div>`;
+    }
+    if(m.raw){
+      html += `<div class="section-title">AndroidManifest.xml</div>`;
+      html += `<div class="manifest-raw">${esc(m.raw)}</div>`;
+    }
+  }
+  html += `</div>`;
+
+  html += `<div id="rtab-testing" class="rtab-content ${tabActive('testing', activeTab)}">
+    <div class="section-title">Exported Component Tester</div>
+    ${commandList(d.testerGuide?.overview || [])}
+    ${d.testerGuide?.items?.length ? `<div class="test-grid">${d.testerGuide.items.map(item => `<div class="test-card">
+      <div class="test-title">${esc(item.title)}</div>
+      <div class="finding-desc">${esc(item.risk)}. ${esc(item.note)}</div>
+      <div class="test-command" onclick="copyRaw(this)" title="Click to copy">${esc(item.command)}</div>
+    </div>`).join('')}</div>` : `<div class="empty-state"><span class="empty-icon">OK</span>No exported components were decoded for tester commands</div>`}
+    <div class="section-title">JADX Keyword Hunt</div>
+    ${keywordChecklistHtml(d.keywordChecklist || [])}
+  </div>`;
+
+  html += `<div id="rtab-decompile" class="rtab-content ${tabActive('decompile', activeTab)}">`;
+  if(d.decompileGuide){
+    const g = d.decompileGuide;
+    if(g.tools?.length){
+      html += `<div class="section-title">Tools</div>`;
+      g.tools.forEach(t => {
+        html += `<div class="tool-card">
+          <div class="tool-name">${esc(t.name)}</div>
+          <div class="tool-purpose">${esc(t.purpose)}</div>
+          <div class="tool-cmd" onclick="copyCmd(this)" title="Click to copy">
+            <span>${esc(t.command)}</span>
+            <span class="copy-hint">click to copy</span>
+          </div>
+        </div>`;
+      });
+    }
+    if(g.steps?.length){
+      html += `<div class="section-title">Step-by-Step Workflow</div>`;
+      html += `<ul class="steps-list">${g.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+    }
+    if(g.patchInstructions){
+      html += `<div class="patch-box">${esc(g.patchInstructions)}</div>`;
+    }
+  }
+  html += `</div>`;
+
+  html += `<div id="rtab-workspace" class="rtab-content ${tabActive('workspace', activeTab)}">
+    ${workspaceHtml()}
+  </div>`;
+
+  html += `<div id="rtab-history" class="rtab-content ${tabActive('history', activeTab)}">
+    ${historyHtml()}
+  </div>`;
+
+  html += `<div id="rtab-report" class="rtab-content ${tabActive('report', activeTab)}">
+    <div class="quick-actions copy-action">
+      <button class="mini-btn" onclick="copyBugBountyReport()">Copy Bug Bounty Report</button>
+      <button class="mini-btn" onclick="exportMarkdown()">Export Markdown</button>
+    </div>
+    <div class="report-box">${esc(mdReport)}</div>
+  </div>`;
+
+  html += `<div class="export-row">
+    <button class="exp-btn" onclick="exportJSON()">Export JSON</button>
+    <button class="exp-btn" onclick="exportReport()">Export Report (.txt)</button>
+    <button class="exp-btn" onclick="exportMarkdown()">Export Markdown</button>
+    <button class="exp-btn" onclick="exportPDF()">Export PDF</button>
+  </div>`;
+
+  const res = document.getElementById('results');
+  res.innerHTML = html;
+  res.style.display = 'block';
+  res.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function tabActive(name, activeTab){
+  return name === activeTab ? 'active' : '';
+}
+
+function effectiveSeverity(d, index, finding){
+  return d.findingOverrides?.[index]?.severity || finding.severity || 'INFO';
+}
+
+function findingNote(d, index){
+  return d.findingOverrides?.[index]?.note || '';
+}
+
+function setFindingSeverity(index, severity){
+  if(!analysisResult) return;
+  analysisResult.findingOverrides = analysisResult.findingOverrides || {};
+  analysisResult.findingOverrides[index] = analysisResult.findingOverrides[index] || {};
+  analysisResult.findingOverrides[index].severity = severity;
+  saveHistory(analysisResult);
+}
+
+function setFindingNote(index, note){
+  if(!analysisResult) return;
+  analysisResult.findingOverrides = analysisResult.findingOverrides || {};
+  analysisResult.findingOverrides[index] = analysisResult.findingOverrides[index] || {};
+  analysisResult.findingOverrides[index].note = note;
+  saveHistory(analysisResult);
+}
+
+function toolStatusHtml(status){
+  if(!status){
+    return `<div class="summary-box">Tool status has not been checked yet.</div><button class="mini-btn" onclick="refreshTools()">Check Tools Now</button>`;
+  }
+  if(status.error){
+    return `<div class="summary-box">Tool check failed: ${esc(status.error)}</div><button class="mini-btn" onclick="refreshTools()">Retry Tool Check</button>`;
+  }
+  const tools = status.tools || [];
+  return `<div class="quick-actions"><button class="mini-btn" onclick="refreshTools()">Refresh Tool Status</button></div>
+    <div class="tool-grid">${tools.map(tool => `<div class="tool-status-card ${tool.installed?'ok':'missing'}">
+      <div class="test-title">${esc(tool.name)} - ${tool.installed?'installed':'missing'}</div>
+      <div class="status-line">${tool.installed ? esc(tool.path || 'found on PATH') : esc(tool.installHint || 'Install and add to PATH')}</div>
+      ${tool.version ? `<div class="status-line">${esc(tool.version)}</div>` : ''}
+      ${tool.error && !tool.installed ? `<div class="status-line">${esc(tool.error)}</div>` : ''}
+    </div>`).join('')}</div>`;
+}
+
+async function refreshTools(){
+  await loadToolStatus();
+  if(analysisResult) {
+    analysisResult.toolStatus = toolStatus;
+    renderResults(analysisResult, 'tools');
+  }
+}
+
+function diffHtml(diff){
+  return `<div class="summary-box">${esc(diff.summary || '')}</div>
+    <div class="meta-grid">
+      ${metaCard('Baseline', diff.baselineFile || 'unknown')}
+      ${metaCard('Current', diff.currentFile || 'unknown')}
+      ${metaCard('Score Change', `${diff.baselineScore ?? '?'} -> ${diff.currentScore ?? '?'}`)}
+    </div>
+    <div class="diff-grid">
+      ${diffCard('Changed Metadata', diff.changed)}
+      ${diffCard('Added Permissions', diff.addedPermissions)}
+      ${diffCard('Removed Permissions', diff.removedPermissions)}
+      ${diffCard('Added Endpoints', diff.addedEndpoints)}
+      ${diffCard('Removed Endpoints', diff.removedEndpoints)}
+      ${diffCard('Added Secrets', diff.addedSecrets)}
+      ${diffCard('Removed Secrets', diff.removedSecrets)}
+      ${diffCard('Added Exported Components', diff.addedComponents)}
+      ${diffCard('Removed Exported Components', diff.removedComponents)}
+    </div>`;
+}
+
+function diffCard(title, items){
+  const list = (items || []).filter(Boolean);
+  return `<div class="diff-card"><div class="test-title">${esc(title)} (${list.length})</div><div class="diff-list">${esc(list.length ? list.join('\n') : 'None')}</div></div>`;
+}
+
+function sbomHtml(libraries){
+  const libs = libraries || [];
+  if(!libs.length){
+    return `<div class="summary-box">No common third-party SDK/library fingerprints were detected by the built-in string scan. Decompile review can still reveal Gradle dependencies or shaded packages.</div>`;
+  }
+  const byCategory = libs.reduce((acc, lib) => {
+    const key = lib.category || 'Other';
+    acc[key] = acc[key] || [];
+    acc[key].push(lib);
+    return acc;
+  }, {});
+  return `<div class="summary-box">${libs.length} SDK/library fingerprint(s) detected from APK strings and ZIP entries. Treat versions as unknown unless evidence includes an explicit version string.</div>
+    <div class="meta-grid">
+      ${metaCard('Libraries', libs.length)}
+      ${metaCard('Categories', Object.keys(byCategory).length)}
+      ${metaCard('Review Priority', libs.filter(lib => lib.risk !== 'Informational').length)}
+    </div>
+    <div class="tool-grid">${libs.map(lib => `<div class="tool-status-card">
+      <div class="test-title">${esc(lib.name)} ${lib.version ? `v${esc(lib.version)}` : ''}</div>
+      <div class="status-line">${esc(lib.category || 'Library')} - ${esc(lib.risk || 'Informational')} - confidence ${esc(lib.confidence || 'medium')}</div>
+      <div class="status-line">${esc(lib.note || '')}</div>
+      <div class="diff-list">${esc((lib.evidence || []).join('\n') || 'No evidence snippet')}</div>
+    </div>`).join('')}</div>`;
+}
+
+function fridaHtml(scripts){
+  const list = scripts || [];
+  if(!list.length) return `<div class="summary-box">No Frida scripts generated yet.</div>`;
+  return `<div class="summary-box">Generated starter scripts for authorized dynamic testing. Copy a script to a .js file and run the command shown on a test device you control.</div>
+    ${list.map((script, index) => `<div class="tool-card">
+      <div class="tool-name">${esc(script.title)}</div>
+      <div class="tool-purpose">${esc(script.purpose)}</div>
+      <div class="tool-cmd" onclick="copyCmd(this)" title="Click to copy"><span>${esc(script.command)}</span><span class="copy-hint">copy command</span></div>
+      <div class="quick-actions" style="margin-top:10px">
+        <button class="mini-btn" onclick="copyFridaScript(${index})">Copy Script</button>
+        <button class="mini-btn" onclick="downloadFridaScript(${index})">Download .js</button>
+      </div>
+      <div class="finding-code">${esc(script.code)}</div>
+    </div>`).join('')}`;
+}
+
+function workspaceHtml(){
+  const hits = decompileSearchHits(decompileSearchTerm);
+  return `<div class="quick-actions">
+      <button class="mini-btn" onclick="document.getElementById('decompileInput').click()">Import Decompiled Folder</button>
+      <button class="mini-btn" onclick="clearWorkspace()">Clear Workspace</button>
+    </div>
+    <div class="summary-box">${decompileFiles.length ? `${decompileFiles.length} decompiled text file(s) loaded. Search supports Java, Kotlin, XML, smali, JSON, properties, Gradle, and text files.` : 'No decompiled files loaded yet. Import JADX/apktool output to search source and resources from here.'}</div>
+    <div class="workspace-search">
+      <input id="decompileSearchBox" class="search-input" value="${esc(decompileSearchTerm)}" placeholder="Search e.g. addJavascriptInterface, AES/ECB, SharedPreferences, token">
+      <button class="mini-btn" onclick="runDecompileSearch()">Search</button>
+    </div>
+    ${decompileSearchTerm ? `<div class="section-title">Search Results (${hits.length})</div>${hits.length ? hits.map(hit => `<div class="search-hit">
+      <div class="hit-path">${esc(hit.path)}</div>
+      <div class="hit-snippet">${esc(hit.snippet)}</div>
+    </div>`).join('') : '<div class="empty-state">No matches found</div>'}` : listBlock('Loaded Files', decompileFiles.map(file => file.path).slice(0, 80))}`;
+}
+
+function runDecompileSearch(){
+  const input = document.getElementById('decompileSearchBox');
+  decompileSearchTerm = input ? input.value.trim() : '';
+  if(analysisResult) renderResults(analysisResult, 'workspace');
+}
+
+function clearWorkspace(){
+  decompileFiles = [];
+  decompileSearchTerm = '';
+  document.getElementById('decompileBadge').style.display = 'none';
+  if(analysisResult) renderResults(analysisResult, 'workspace');
+}
+
+function decompileSearchHits(term){
+  const q = String(term || '').trim().toLowerCase();
+  if(!q) return [];
+  const hits = [];
+  for(const file of decompileFiles){
+    const lower = file.text.toLowerCase();
+    const idx = lower.indexOf(q);
+    if(idx === -1) continue;
+    const start = Math.max(0, idx - 180);
+    const end = Math.min(file.text.length, idx + q.length + 260);
+    hits.push({ path:file.path, snippet:file.text.slice(start, end) });
+    if(hits.length >= 80) break;
+  }
+  return hits;
+}
+
+function historyHtml(){
+  const entries = loadHistory();
+  if(!entries.length) return `<div class="summary-box">No saved scans yet. Run an APK analysis and it will appear here automatically.</div>`;
+  return `<div class="quick-actions"><button class="mini-btn" onclick="clearHistory()">Clear History</button></div>
+    <div class="history-list">${entries.map((entry, index) => `<div class="history-card">
+      <div>
+        <div class="test-title">${esc(entry.appName || entry.fileName || 'APK scan')}</div>
+        <div class="history-meta">${esc(entry.packageName || 'unknown')} - score ${entry.score}/100 - ${esc(new Date(entry.date).toLocaleString())}</div>
+      </div>
+      <div class="quick-actions" style="margin:0">
+        <button class="mini-btn" onclick="loadHistoryItem(${index})">Load</button>
+        <button class="mini-btn" onclick="deleteHistoryItem(${index})">Delete</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function loadHistory(){
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveHistory(result){
+  if(!result) return;
+  const copy = slimResult(result);
+  const entry = {
+    id:result.metadata?.sha256 || result._fileName || String(Date.now()),
+    date:new Date().toISOString(),
+    appName:result.appName,
+    packageName:result.packageName,
+    fileName:result._fileName || result.metadata?.fileName,
+    score:result.securityScore,
+    result:copy
+  };
+  const entries = loadHistory().filter(item => item.id !== entry.id);
+  entries.unshift(entry);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, 8))); } catch {}
+}
+
+function slimResult(result){
+  const copy = JSON.parse(JSON.stringify(result));
+  if(copy.manifest?.raw && copy.manifest.raw.length > 5000) copy.manifest.raw = copy.manifest.raw.slice(0, 5000) + '\n...trimmed for history...';
+  if(copy.networkSecurityConfig?.raw && copy.networkSecurityConfig.raw.length > 5000) copy.networkSecurityConfig.raw = copy.networkSecurityConfig.raw.slice(0, 5000) + '\n...trimmed for history...';
+  return copy;
+}
+
+function loadHistoryItem(index){
+  const entry = loadHistory()[index];
+  if(!entry?.result) return;
+  analysisResult = entry.result;
+  renderResults(analysisResult, 'findings');
+}
+
+function deleteHistoryItem(index){
+  const entries = loadHistory();
+  entries.splice(index, 1);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+  if(analysisResult) renderResults(analysisResult, 'history');
+}
+
+function clearHistory(){
+  localStorage.removeItem(HISTORY_KEY);
+  if(analysisResult) renderResults(analysisResult, 'history');
+}
+
+function metaCard(label, value, mono){
+  return `<div class="meta-card"><div class="meta-label">${esc(label)}</div><div class="meta-value ${mono?'mono':''}">${esc(value ?? 'unknown')}</div></div>`;
+}
+
+function shortHash(value){
+  const text = String(value || 'unavailable');
+  if(text.length <= 24) return text;
+  return text.slice(0, 16) + '...' + text.slice(-12);
+}
+
+function listBlock(title, values){
+  const list = (values || []).filter(Boolean).slice(0, 80);
+  if(!list.length) return `<div class="section-title">${esc(title)}</div><div class="summary-box">None found.</div>`;
+  return `<div class="section-title">${esc(title)}</div><div class="finding-code">${esc(list.join('\n'))}</div>`;
+}
+
+function commandList(commands){
+  const list = (commands || []).filter(Boolean);
+  if(!list.length) return '';
+  return `<div class="test-grid" style="margin-bottom:12px">${list.map(cmd => `<div class="test-card">
+    <div class="test-title">Command</div>
+    <div class="test-command" onclick="copyRaw(this)" title="Click to copy">${esc(cmd)}</div>
+  </div>`).join('')}</div>`;
+}
+
+function keywordChecklistHtml(groups){
+  if(!groups.length) return `<div class="empty-state">No keyword checklist generated</div>`;
+  return `<div class="keyword-grid">${groups.map(group => `<div class="keyword-card">
+    <div class="keyword-title">${esc(group.title)}</div>
+    ${(group.terms || []).filter(Boolean).slice(0, 20).map(term => `<span class="keyword-chip">${esc(term)}</span>`).join('')}
+  </div>`).join('')}</div>`;
+}
+
+function confidenceClass(value){
+  const text = String(value || '').toLowerCase();
+  if(text.includes('confirmed')) return 'confidence-confirmed';
+  if(text.includes('candidate')) return 'confidence-candidate';
+  if(text.includes('manual')) return 'confidence-manual';
+  return 'confidence-info';
+}
+
+function mflag(label, val, goodIfTrue){
+  if(val === null || val === undefined){
+    return `<div class="mflag"><span class="mflag-label">${label}</span><span class="mflag-val-neu">? UNKNOWN</span></div>`;
+  }
+  const ok = goodIfTrue ? val : !val;
+  const cls = ok ? 'mflag-val-ok' : 'mflag-val-bad';
+  const icon = ok ? 'OK' : 'NO';
+  return `<div class="mflag"><span class="mflag-label">${label}</span><span class="${cls}">${icon} ${val ? 'YES' : 'NO'}</span></div>`;
+}
+
+function switchTab(id, el){
+  document.querySelectorAll('.rtab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+  const tc = document.getElementById('rtab-'+id);
+  if(tc) tc.classList.add('active');
+  el.classList.add('active');
+}
+
+function copyCmd(el){
+  const txt = el.querySelector('span').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const hint = el.querySelector('.copy-hint');
+    hint.textContent = 'copied';
+    setTimeout(() => hint.textContent = 'click to copy', 1500);
+  });
+}
+
+function copyRaw(el){
+  const txt = el.textContent.trim();
+  navigator.clipboard.writeText(txt).then(() => {
+    const original = el.textContent;
+    el.textContent = 'copied';
+    setTimeout(() => el.textContent = original, 900);
+  });
+}
+
+function copyBugBountyReport(){
+  if(!analysisResult) return;
+  navigator.clipboard.writeText(buildBugBountyMarkdown(analysisResult));
+}
+
+function copyFridaScript(index){
+  const script = analysisResult?.fridaScripts?.[index];
+  if(!script) return;
+  navigator.clipboard.writeText(script.code);
+}
+
+function downloadFridaScript(index){
+  const script = analysisResult?.fridaScripts?.[index];
+  if(!script) return;
+  const safe = script.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'frida-script';
+  dlBlob(new Blob([script.code], {type:'text/javascript'}), safe + '.js');
+}
+
+function exportPDF(){
+  if(!analysisResult) return;
+  const d = analysisResult;
+  const win = window.open('', '_blank');
+  if(!win){
+    alert('Popup blocked. Allow popups for this page, then try Export PDF again.');
+    return;
+  }
+  win.document.write(buildPrintableReportHtml(d));
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
+}
+
+function buildPrintableReportHtml(d){
+  const findings = (d.findings || []).map((f, i) => `
+    <section class="card">
+      <h3>${esc(f.title)}</h3>
+      <p><strong>Severity:</strong> ${esc(effectiveSeverity(d, i, f))} | <strong>Confidence:</strong> ${esc(f.confidence || defaultConfidence(f.title, f.severity))}</p>
+      <p>${esc(f.description)}</p>
+      ${f.location ? `<p><strong>Location:</strong> ${esc(f.location)}</p>` : ''}
+      ${f.code ? `<pre>${esc(f.code)}</pre>` : ''}
+      ${f.fix ? `<p><strong>Fix:</strong> ${esc(f.fix)}</p>` : ''}
+      ${findingNote(d, i) ? `<p><strong>Researcher note:</strong> ${esc(findingNote(d, i))}</p>` : ''}
+    </section>`).join('');
+  const libs = (d.libraries || []).map(lib => `<tr><td>${esc(lib.name)}</td><td>${esc(lib.category)}</td><td>${esc(lib.risk)}</td><td>${esc((lib.evidence || []).join(', '))}</td></tr>`).join('');
+  const endpoints = (d.endpoints || []).map(e => `<li>${esc(e.method || 'GET')} ${esc(e.url)} (${esc(e.category || 'Runtime')}, ${e.ssl ? 'TLS' : 'HTTP'})</li>`).join('');
+  const secrets = (d.secrets || []).map(s => `<li>${esc(s.type)} - ${esc(s.pattern)} - ${esc(s.location)}</li>`).join('');
+  const fridaScripts = (d.fridaScripts || []).map(script => `
+    <section class="card">
+      <h3>${esc(script.title)}</h3>
+      <p>${esc(script.purpose)}</p>
+      <pre>${esc(script.command)}</pre>
+      <pre>${esc(script.code)}</pre>
+    </section>`).join('');
+  return `<!doctype html>
+<html><head><title>APK Report - ${esc(d.appName || d._fileName || 'APK')}</title>
+<style>
+  body{font-family:Arial,sans-serif;color:#111;margin:32px;line-height:1.45}
+  h1{margin-bottom:4px} h2{border-bottom:1px solid #ddd;padding-bottom:6px;margin-top:26px}
+  .muted{color:#555}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .metric,.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0}
+  pre{background:#f5f5f5;border:1px solid #ddd;border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-word}
+  table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}
+  @media print{button{display:none}.card{break-inside:avoid}body{margin:18mm}}
+</style></head><body>
+  <h1>APK Security Analysis: ${esc(d.appName || d._fileName || 'Android APK')}</h1>
+  <p class="muted">Developed by JOJIN JOHN - https://www.linkedin.com/in/jojin-john/</p>
+  <p><strong>Package:</strong> ${esc(d.packageName || 'unknown')}<br>
+  <strong>Version:</strong> ${esc(d.version || 'unknown')} | <strong>SDK:</strong> ${esc(d.minSdk)}-${esc(d.targetSdk)}<br>
+  <strong>Score:</strong> ${esc(d.securityScore)}/100 | <strong>SHA-256:</strong> ${esc(d.metadata?.sha256 || 'unavailable')}</p>
+  <div class="grid">
+    <div class="metric"><strong>Findings</strong><br>${esc(d.stats?.findings || 0)}</div>
+    <div class="metric"><strong>Critical</strong><br>${esc(d.stats?.critical || 0)}</div>
+    <div class="metric"><strong>High</strong><br>${esc(d.stats?.high || 0)}</div>
+  </div>
+  <h2>Summary</h2><p>${esc(d.summary || '')}</p>
+  <h2>Findings</h2>${findings || '<p>No findings.</p>'}
+  <h2>SBOM / Libraries</h2>${libs ? `<table><thead><tr><th>Name</th><th>Category</th><th>Risk</th><th>Evidence</th></tr></thead><tbody>${libs}</tbody></table>` : '<p>No common SDK fingerprints detected.</p>'}
+  <h2>Secrets</h2><ul>${secrets || '<li>No exact secret signatures detected.</li>'}</ul>
+  <h2>Endpoints</h2><ul>${endpoints || '<li>No runtime endpoints detected.</li>'}</ul>
+  <h2>Frida Starter Scripts</h2>${fridaScripts || '<p>No Frida scripts generated.</p>'}
+  <h2>Manual Commands</h2><pre>${esc((d.testerGuide?.overview || []).join('\n'))}</pre>
+</body></html>`;
+}
+
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function mdCell(value){
+  return String(value || '').replace(/\|/g, '\\|').replace(/\n/g, '<br>');
+}
+
+function buildBugBountyMarkdown(d){
+  let md = `# APK Security Analysis: ${d.appName || d._fileName || 'Android APK'}\n\n`;
+  md += `**Package:** \`${d.packageName || 'unknown'}\`\n`;
+  md += `**Version:** ${d.version || 'unknown'}\n`;
+  md += `**SDK:** ${d.minSdk || 'unknown'}-${d.targetSdk || 'unknown'}\n`;
+  md += `**Security Score:** ${d.securityScore}/100\n`;
+  md += `**Scanner:** ${d._provider || 'Verified local scanner'} / ${d._model || 'local evidence scan'}\n`;
+  md += `**Developed by:** [JOJIN JOHN](https://www.linkedin.com/in/jojin-john/)\n`;
+  if(d.metadata?.sha256) md += `**SHA-256:** \`${d.metadata.sha256}\`\n`;
+  md += `\n## Executive Summary\n\n${d.summary || 'No summary available.'}\n\n`;
+
+  md += `## Confirmed Findings\n\n`;
+  md += `| # | Severity | Confidence | Title | OWASP | Bounty Value |\n|---|---|---|---|---|---|\n`;
+  (d.findings || []).forEach((f,i) => {
+    md += `| ${i+1} | ${mdCell(effectiveSeverity(d, i, f))} | ${mdCell(f.confidence || defaultConfidence(f.title, f.severity))} | ${mdCell(f.title)} | ${mdCell(f.owasp)} | ${mdCell(f.bugBountyValue)} |\n`;
+  });
+
+  (d.findings || []).forEach((f,i) => {
+    md += `\n### ${i+1}. ${f.title}\n\n`;
+    md += `**Severity:** ${effectiveSeverity(d, i, f)}  \n`;
+    md += `**Confidence:** ${f.confidence || defaultConfidence(f.title, f.severity)}  \n`;
+    if(f.owasp) md += `**OWASP:** ${f.owasp}  \n`;
+    if(f.bugBountyValue) md += `**Bug bounty value:** ${f.bugBountyValue}  \n`;
+    if(f.location) md += `**Location:** \`${f.location}\`  \n`;
+    md += `\n${f.description || ''}\n\n`;
+    if(f.code) md += `**Evidence:**\n\n\`\`\`\n${f.code}\n\`\`\`\n\n`;
+    if(f.fix) md += `**Recommended fix:** ${f.fix}\n\n`;
+    if(findingNote(d, i)) md += `**Researcher note:** ${findingNote(d, i)}\n\n`;
+  });
+
+  md += `## APK Metadata\n\n`;
+  md += `- File: \`${d.metadata?.fileName || d._fileName || 'unknown'}\`\n`;
+  md += `- Size: ${d.metadata?.fileSize || 'unknown'}\n`;
+  md += `- ZIP entries: ${d.metadata?.entryCount ?? 'unknown'}\n`;
+  md += `- DEX files: ${(d.metadata?.dexFiles || []).join(', ') || 'none listed'}\n`;
+  md += `- Native ABIs: ${(d.metadata?.abis || []).join(', ') || 'none listed'}\n`;
+  md += `- Signing hint: ${d.signingInfo?.schemeHint || 'unavailable'}\n\n`;
+
+  md += `## Permissions\n\n| Permission | Risk | Review note |\n|---|---|---|\n`;
+  (d.permissions || []).forEach(p => md += `| \`${mdCell(p.name)}\` | ${mdCell(p.risk)} | ${mdCell(p.reason)} |\n`);
+
+  md += `\n## Secrets\n\n`;
+  (d.secrets || []).length
+    ? (d.secrets || []).forEach(s => md += `- **[${s.severity}] ${s.type}:** \`${s.pattern}\` at \`${s.location}\`\n`)
+    : (md += 'No exact secret signatures detected.\n');
+
+  md += `\n## Runtime Endpoints\n\n`;
+  (d.endpoints || []).length
+    ? (d.endpoints || []).forEach(e => md += `- \`${e.method || 'GET'}\` ${e.url} (${e.category || 'Runtime'}, ${e.ssl ? 'TLS' : 'HTTP'}, ${e.auth ? 'auth hint' : 'open'})\n`)
+    : (md += 'No runtime endpoints detected after reference URL filtering.\n');
+
+  md += `\n## SBOM / Third-Party Libraries\n\n`;
+  if((d.libraries || []).length){
+    md += `| Library | Category | Risk | Confidence | Evidence |\n|---|---|---|---|---|\n`;
+    (d.libraries || []).forEach(lib => {
+      md += `| ${mdCell(lib.name)} | ${mdCell(lib.category)} | ${mdCell(lib.risk)} | ${mdCell(lib.confidence)} | ${mdCell((lib.evidence || []).join(', '))} |\n`;
+    });
+  } else {
+    md += 'No common SDK/library fingerprints detected by the built-in string scan.\n';
+  }
+
+  if(d.diff){
+    md += `\n## APK Diff Summary\n\n${d.diff.summary}\n\n`;
+    md += `- Baseline: ${d.diff.baselineFile || 'unknown'}\n`;
+    md += `- Current: ${d.diff.currentFile || 'unknown'}\n`;
+    md += `- Score: ${d.diff.baselineScore ?? '?'} -> ${d.diff.currentScore ?? '?'}\n`;
+    for(const [label, values] of Object.entries({
+      'Changed metadata': d.diff.changed,
+      'Added permissions': d.diff.addedPermissions,
+      'Removed permissions': d.diff.removedPermissions,
+      'Added endpoints': d.diff.addedEndpoints,
+      'Removed endpoints': d.diff.removedEndpoints,
+      'Added secrets': d.diff.addedSecrets,
+      'Removed secrets': d.diff.removedSecrets,
+      'Added exported components': d.diff.addedComponents,
+      'Removed exported components': d.diff.removedComponents
+    })){
+      md += `\n**${label}:**\n`;
+      (values || []).length ? values.forEach(value => md += `- ${value}\n`) : (md += '- None\n');
+    }
+  }
+
+  if(d.toolStatus?.tools?.length){
+    md += `\n## Local Tool Status\n\n`;
+    d.toolStatus.tools.forEach(tool => md += `- ${tool.name}: ${tool.installed ? 'installed' : 'missing'}${tool.version ? ` (${tool.version})` : ''}\n`);
+  }
+
+  if(d.fridaScripts?.length){
+    md += `\n## Frida Starter Scripts\n\n`;
+    d.fridaScripts.forEach(script => {
+      md += `### ${script.title}\n\n${script.purpose}\n\n`;
+      md += `\`\`\`bash\n${script.command}\n\`\`\`\n\n`;
+      md += `\`\`\`javascript\n${script.code}\n\`\`\`\n\n`;
+    });
+  }
+
+  md += `\n## Manual Verification Commands\n\n`;
+  (d.testerGuide?.overview || []).forEach(cmd => md += `\`\`\`bash\n${cmd}\n\`\`\`\n`);
+  (d.testerGuide?.items || []).slice(0, 12).forEach(item => md += `\n**${item.title}** - ${item.note}\n\n\`\`\`bash\n${item.command}\n\`\`\`\n`);
+
+  md += `\n## Scope Notes\n\nThis report is generated from local APK ZIP, manifest, DEX string, URL, and signature-file evidence. Code-level exploitability still needs JADX/apktool review and runtime testing.\n`;
+  return md;
+}
+
+// ─── EXPORT ───────────────────────────────────────────────────────────────────
+function exportJSON(){
+  if(!analysisResult) return;
+  const b = new Blob([JSON.stringify(analysisResult, null, 2)], {type:'application/json'});
+  dlBlob(b, (analysisResult._fileName||'app').replace('.apk','')+'_analysis.json');
+}
+
+function exportReport(){
+  if(!analysisResult) return;
+  const d = analysisResult;
+  let t = `APK SECURITY ANALYSIS REPORT\n${'='.repeat(60)}\n\n`;
+  t += `App: ${d.appName||d._fileName}\nPackage: ${d.packageName}\nVersion: ${d.version}\nSDK: ${d.minSdk}-${d.targetSdk}\nSecurity Score: ${d.securityScore}/100\nAnalyzed by: ${d._provider} / ${d._model}\nDeveloped by: JOJIN JOHN - https://www.linkedin.com/in/jojin-john/\n`;
+  if(d.metadata?.sha256) t += `SHA-256: ${d.metadata.sha256}\n`;
+  t += `\n`;
+  t += `SUMMARY\n${'-'.repeat(40)}\n${d.summary}\n\n`;
+  t += `STATS\nFindings: ${d.stats?.findings} | Critical: ${d.stats?.critical} | High: ${d.stats?.high} | Permissions: ${d.stats?.permissions} | Secrets: ${d.stats?.secrets}\n\n`;
+  t += `APK METADATA\n${'-'.repeat(40)}\n`;
+  t += `File: ${d.metadata?.fileName || d._fileName || 'unknown'}\nSize: ${d.metadata?.fileSize || 'unknown'}\nZIP entries: ${d.metadata?.entryCount ?? 'unknown'}\nDEX files: ${(d.metadata?.dexFiles || []).join(', ') || 'none listed'}\nNative ABIs: ${(d.metadata?.abis || []).join(', ') || 'none listed'}\nSigning: ${d.signingInfo?.schemeHint || 'unavailable'}\n\n`;
+  t += `SECURITY FINDINGS\n${'-'.repeat(40)}\n`;
+  d.findings?.forEach((f,i) => {
+    t += `\n[${i+1}] [${effectiveSeverity(d, i, f)}] ${f.title}\n`;
+    t += `    Confidence: ${f.confidence || defaultConfidence(f.title, f.severity)}\n`;
+    t += `    Description: ${f.description}\n`;
+    t += `    Location: ${f.location||'N/A'}\n`;
+    if(f.code) t += `    Code: ${f.code}\n`;
+    t += `    Fix: ${f.fix||'N/A'}\n`;
+    if(f.cve) t += `    CVE: ${f.cve}\n`;
+    if(f.owasp) t += `    OWASP: ${f.owasp}\n`;
+    t += `    Bug Bounty Value: ${f.bugBountyValue||'N/A'}\n`;
+    if(findingNote(d, i)) t += `    Researcher Note: ${findingNote(d, i)}\n`;
+  });
+  t += `\nPERMISSIONS\n${'-'.repeat(40)}\n`;
+  d.permissions?.forEach(p => t += `[${p.risk}] ${p.name}: ${p.reason}\n`);
+  t += `\nSECRETS FOUND\n${'-'.repeat(40)}\n`;
+  d.secrets?.length ? d.secrets.forEach(s => t += `[${s.severity}] ${s.type}: ${s.pattern} @ ${s.location}\n`) : (t += 'None found\n');
+  t += `\nNETWORK ENDPOINTS\n${'-'.repeat(40)}\n`;
+  d.endpoints?.forEach(e => t += `[${e.method||'?'}] ${e.url} Category:${e.category || 'Runtime'} SSL:${e.ssl?'YES':'NO'} Auth:${e.auth?'YES':'NO'}\n`);
+  if(d.referenceUrls?.length){
+    t += `\nREFERENCE URLS FILTERED OUT\n${'-'.repeat(40)}\n${d.referenceUrls.join('\n')}\n`;
+  }
+  t += `\nSBOM / THIRD-PARTY LIBRARIES\n${'-'.repeat(40)}\n`;
+  if(d.libraries?.length){
+    d.libraries.forEach(lib => {
+      t += `${lib.name} | ${lib.category || 'Library'} | ${lib.risk || 'Informational'} | confidence:${lib.confidence || 'medium'}\n`;
+      if(lib.evidence?.length) t += `Evidence: ${lib.evidence.join(', ')}\n`;
+      if(lib.note) t += `Review: ${lib.note}\n`;
+      t += `\n`;
+    });
+  } else {
+    t += `No common SDK/library fingerprints detected by the built-in string scan.\n`;
+  }
+  if(d.diff){
+    t += `\nAPK DIFF\n${'-'.repeat(40)}\n${d.diff.summary}\nBaseline: ${d.diff.baselineFile || 'unknown'}\nCurrent: ${d.diff.currentFile || 'unknown'}\nScore: ${d.diff.baselineScore ?? '?'} -> ${d.diff.currentScore ?? '?'}\n`;
+    t += `Changed metadata:\n${(d.diff.changed || []).join('\n') || 'None'}\n`;
+    t += `Added permissions:\n${(d.diff.addedPermissions || []).join('\n') || 'None'}\n`;
+    t += `Removed permissions:\n${(d.diff.removedPermissions || []).join('\n') || 'None'}\n`;
+    t += `Added endpoints:\n${(d.diff.addedEndpoints || []).join('\n') || 'None'}\n`;
+    t += `Removed endpoints:\n${(d.diff.removedEndpoints || []).join('\n') || 'None'}\n`;
+    t += `Added secrets:\n${(d.diff.addedSecrets || []).join('\n') || 'None'}\n`;
+    t += `Removed secrets:\n${(d.diff.removedSecrets || []).join('\n') || 'None'}\n`;
+  }
+  if(d.toolStatus?.tools?.length){
+    t += `\nLOCAL TOOL STATUS\n${'-'.repeat(40)}\n`;
+    d.toolStatus.tools.forEach(tool => t += `${tool.name}: ${tool.installed ? 'installed' : 'missing'}${tool.version ? ` - ${tool.version}` : ''}\n`);
+  }
+  if(d.fridaScripts?.length){
+    t += `\nFRIDA STARTER SCRIPTS\n${'-'.repeat(40)}\n`;
+    d.fridaScripts.forEach(script => {
+      t += `\n${script.title}\n${script.purpose}\n${script.command}\n${script.code}\n`;
+    });
+  }
+  t += `\nTESTING COMMANDS\n${'-'.repeat(40)}\n`;
+  d.testerGuide?.overview?.forEach(cmd => t += `${cmd}\n`);
+  d.testerGuide?.items?.forEach(item => t += `\n${item.title}: ${item.note}\n${item.command}\n`);
+  t += `\nDECOMPILE GUIDE\n${'-'.repeat(40)}\n`;
+  d.decompileGuide?.tools?.forEach(tool => t += `${tool.name}: ${tool.command}\n  -> ${tool.purpose}\n\n`);
+  if(d.decompileGuide?.steps) t += `\nSteps:\n${d.decompileGuide.steps.join('\n')}\n`;
+  if(d.decompileGuide?.patchInstructions) t += `\nPatch: ${d.decompileGuide.patchInstructions}\n`;
+  const b = new Blob([t], {type:'text/plain'});
+  dlBlob(b, (d._fileName||'app').replace('.apk','')+'_report.txt');
+}
+
+function exportMarkdown(){
+  if(!analysisResult) return;
+  const d = analysisResult;
+  const md = buildBugBountyMarkdown(d);
+  const b = new Blob([md], {type:'text/markdown'});
+  dlBlob(b, (d._fileName||'app').replace('.apk','')+'_report.md');
+}
+
+function dlBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+updateAnalyzeBtn();
+loadToolStatus();
+</script>
+</body>
+</html>
