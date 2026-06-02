@@ -86,10 +86,6 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: 'apk-analyzer',
         version: '2.1.0',
-        static: {
-          indexExists: fs.existsSync(path.join(root, 'index.html')),
-          rootFiles: safeRootFiles()
-        },
         checkedAt: new Date().toISOString()
       });
     }
@@ -1045,16 +1041,6 @@ function resolveStaticPath(urlPath) {
   const rootWithSep = root.endsWith(path.sep) ? root : root + path.sep;
   if (filePath !== root && !filePath.startsWith(rootWithSep)) return null;
   return filePath;
-}
-
-function safeRootFiles() {
-  try {
-    return fs.readdirSync(root)
-      .filter(name => !name.startsWith('.') && !/^node_modules$/i.test(name))
-      .slice(0, 40);
-  } catch {
-    return [];
-  }
 }
 
 function sendJson(res, status, data) {
