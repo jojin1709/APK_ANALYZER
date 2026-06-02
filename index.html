@@ -285,6 +285,28 @@ button{font-family:Inter,Segoe UI,Arial,sans-serif}
 .search-hit{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px}
 .hit-path{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:13px;color:var(--blue);margin-bottom:8px}
 .hit-snippet{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:13px;color:var(--text2);white-space:pre-wrap}
+.guard-toast{
+  position:fixed;
+  right:22px;
+  bottom:22px;
+  z-index:99999;
+  max-width:min(360px,calc(100vw - 28px));
+  padding:13px 16px;
+  border:1px solid var(--border2);
+  border-left:4px solid var(--blue);
+  border-radius:8px;
+  background:var(--bg3);
+  color:var(--text);
+  box-shadow:0 18px 38px rgba(0,0,0,.42);
+  font-size:14px;
+  font-weight:700;
+  line-height:1.4;
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(10px);
+  transition:opacity .18s ease,transform .18s ease;
+}
+.guard-toast.show{opacity:1;transform:translateY(0)}
 
 @media(max-width:600px){
   .modules-grid{grid-template-columns:1fr 1fr}
@@ -296,6 +318,7 @@ button{font-family:Inter,Segoe UI,Arial,sans-serif}
   .workbench-grid,.tool-grid,.diff-grid,.override-box,.workspace-search{grid-template-columns:1fr}
   .results-hdr{display:block}
   .score-block{text-align:left;margin-top:12px}
+  .guard-toast{left:14px;right:14px;bottom:14px;text-align:center}
 }
 </style>
 </head>
@@ -406,6 +429,53 @@ const API_BASE = ((location.hostname === 'localhost' || location.hostname === '1
 
 function apiUrl(path){
   return API_BASE + path;
+}
+
+// Browser-side interaction guard. This is a deterrent, not real source-code protection.
+let guardToastTimer = null;
+function showGuardToast(message){
+  let toast = document.getElementById('guardToast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'guardToast';
+    toast.className = 'guard-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(guardToastTimer);
+  guardToastTimer = setTimeout(() => toast.classList.remove('show'), 1700);
+}
+
+function isBlockedShortcut(e){
+  const key = String(e.key || '').toLowerCase();
+  const code = String(e.code || '').toLowerCase();
+  if(e.key === 'F12' || code === 'f12') return true;
+  if(e.key === 'F11' || code === 'f11') return true;
+  if(e.ctrlKey && e.shiftKey && ['i','j','c','k'].includes(key)) return true;
+  if(e.metaKey && e.altKey && ['i','j','c','k'].includes(key)) return true;
+  if(e.ctrlKey && !e.shiftKey && !e.altKey && ['u','s'].includes(key)) return true;
+  if(e.metaKey && !e.shiftKey && !e.altKey && ['u','s'].includes(key)) return true;
+  return false;
+}
+
+function installBrowserGuards(){
+  document.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    showGuardToast('Right click is disabled on this site.');
+    return false;
+  }, {capture:true});
+
+  document.addEventListener('keydown', e => {
+    if(!isBlockedShortcut(e)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    showGuardToast('This browser shortcut is disabled on this site.');
+    return false;
+  }, {capture:true});
 }
 
 // ─── MODULE TOGGLE ────────────────────────────────────────────────────────────
@@ -2226,6 +2296,7 @@ function dlBlob(blob, name){
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
+installBrowserGuards();
 updateAnalyzeBtn();
 loadToolStatus();
 </script>
