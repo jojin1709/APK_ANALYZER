@@ -2,6 +2,7 @@
   "name": "apk-analyzer",
   "version": "2.1.0",
   "private": true,
+  "license": "MIT",
   "engines": {
     "node": ">=18"
   },
